@@ -16,7 +16,8 @@ public class ABCallbackGetUnitType extends ABIDCallback {
 		if (unit == null) {
 			return caster.getTypeId();
 		}
-		return unit.callback(game, caster, localStore, castId).getTypeId();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getTypeId();
 	}
 
 }

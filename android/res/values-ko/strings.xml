@@ -535,7 +535,7 @@
     <string name="game_map_problem_information">지도 정보 없음</string>
     <string name="game_map_folder_up">상위 폴더</string>
     <string name="game_save_damaged">저장된 게임이 손상되었습니다.</string>
-    <string name="game_save_other_version">다른 엔진 버전에서 저장됨.</string>
+    <string name="game_save_other_version">다른 버전에서 저장됨. 이전 버전의 저장 파일은 불러올 수 없습니다.</string>
     <string name="game_save_other_scripts">다른 지도 스크립트로 저장됨.</string>
     <string name="replay_none">리플레이 없음</string>
     <string name="replay_delete">리플레이 \'%1$s\'을(를) 삭제할까요?</string>

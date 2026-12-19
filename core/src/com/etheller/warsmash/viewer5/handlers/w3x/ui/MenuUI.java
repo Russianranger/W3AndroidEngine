@@ -966,7 +966,8 @@ public class MenuUI {
 				break;
 			case SINGLE_PLAYER:
 				// This state is applied every frame, and the menu has to stay hidden behind the saved games.
-				this.singlePlayerMenu.setVisible((this.savedGameHolder == null) || !this.savedGameHolder.isVisible());
+				this.singlePlayerMenu.setVisible((this.beginGameInformation == null)
+						&& ((this.savedGameHolder == null) || !this.savedGameHolder.isVisible()));
 				this.campaigns.getFade().setVisible(false);
 				setSinglePlayerButtonsEnabled(true);
 				setGlueLayersSequence("SinglePlayer Stand");
@@ -1476,6 +1477,8 @@ public class MenuUI {
 		}
 		if (nextGameStarts) {
 			this.returnUnfinished = true;
+			this.singlePlayerMenu.setVisible(false);
+			setMainMenuVisible(false);
 			return;
 		}
 		this.returnUnfinished = false;

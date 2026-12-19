@@ -47,8 +47,12 @@ public class ABActionDamageTarget implements ABSingleAction {
 		if (this.damageType != null) {
 			theDamageType = this.damageType.callback(game, caster, localStore, castId);
 		}
+		final CUnit theTarget = target.callback(game, caster, localStore, castId);
+		if (theTarget == null) {
+			return;
+		}
 		if (theDamage > 0 || ignoreLTEZero == null || !ignoreLTEZero.callback(game, caster, localStore, castId)) {
-			target.callback(game, caster, localStore, castId).damage(game,
+			theTarget.damage(game,
 					source.callback(game, caster, localStore, castId), flags, theAttackType, theDamageType,
 					CWeaponSoundTypeJass.WHOKNOWS.name(), damage.callback(game, caster, localStore, castId));
 		}

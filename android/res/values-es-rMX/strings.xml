@@ -533,7 +533,7 @@
     <string name="game_map_problem_information">Falta la información del mapa</string>
     <string name="game_map_folder_up">Subir un nivel</string>
     <string name="game_save_damaged">La partida guardada está dañada.</string>
-    <string name="game_save_other_version">Guardada con otra versión del motor.</string>
+    <string name="game_save_other_version">Guardada con otra versión. Las partidas de versiones anteriores no se pueden cargar.</string>
     <string name="game_save_other_scripts">Guardada con otros scripts del mapa.</string>
     <string name="replay_none">No hay repeticiones</string>
     <string name="replay_delete">¿Eliminar la repetición \'%1$s\'?</string>

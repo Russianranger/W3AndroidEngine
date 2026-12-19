@@ -9,6 +9,7 @@ import com.etheller.warsmash.movie.Movies;
 import com.etheller.warsmash.util.GraphicsContext;
 import com.etheller.warsmash.util.Log;
 import com.etheller.warsmash.viewer5.CanvasProvider;
+import com.etheller.warsmash.viewer5.handlers.w3x.simthread.SimThreadGuard;
 
 public class WarsmashGdxMultiScreenGame extends Game implements CanvasProvider {
 
@@ -148,6 +149,8 @@ public class WarsmashGdxMultiScreenGame extends Game implements CanvasProvider {
 		if ((Gdx.input != null) && (Gdx.input.getInputProcessor() != null)) {
 			Gdx.input.setInputProcessor(null);
 		}
+		// The thread guard's statics named this game's render thread, which ends with the activity.
+		SimThreadGuard.reset();
 	}
 
 	/** Whether nothing is on the screen yet or a map is loading, when the player must not be able to leave. */

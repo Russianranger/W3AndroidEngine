@@ -99,6 +99,7 @@ public class EditBoxFrame extends AbstractRenderableFrame implements FocusableFr
 	@Override
 	public void onFocusGained() {
 		this.focused = true;
+		OnscreenKeyboard.setTextFieldFocused(true);
 		// A touch device has no keyboard of its own; its on-screen one types into the box like keys would.
 		if (TouchInputRouter.isActive() && !OnscreenKeyboard.isPhysicalKeyboard()) {
 			Gdx.input.setOnscreenKeyboardVisible(true);
@@ -108,9 +109,9 @@ public class EditBoxFrame extends AbstractRenderableFrame implements FocusableFr
 	@Override
 	public void onFocusLost() {
 		this.focused = false;
-		if (TouchInputRouter.isActive()) {
-			Gdx.input.setOnscreenKeyboardVisible(false);
-		}
+		OnscreenKeyboard.setTextFieldFocused(false);
+		// Also with a mouse scheme on a touch device: a keyboard the system opened for the box closes with it.
+		Gdx.input.setOnscreenKeyboardVisible(false);
 	}
 
 	@Override

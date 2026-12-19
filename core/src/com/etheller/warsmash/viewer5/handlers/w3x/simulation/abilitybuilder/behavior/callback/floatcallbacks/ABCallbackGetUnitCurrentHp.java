@@ -13,7 +13,8 @@ public class ABCallbackGetUnitCurrentHp extends ABFloatCallback {
 
 	@Override
 	public Float callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return unit == null ? caster.getLife() : this.unit.callback(game, caster, localStore, castId).getLife();
+		final CUnit target = unit == null ? caster : unit.callback(game, caster, localStore, castId);
+		return target == null ? 0f : target.getLife();
 	}
 
 	@Override

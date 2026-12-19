@@ -360,6 +360,16 @@ public class MdxShaders {
 				"#if defined(ONLY_TANGENTS)\r\n" + //
 				"varying vec3 v_tangent;\r\n" + //
 				"#endif\r\n" + //
+				// The package textures, team colours and environment maps are sRGB: their light is added up in linear
+				// space and the sum encoded for the screen at the end. Added up as screen values, the sums over 1 of the
+				// sun, the sky and the fill burnt the white walls out by day and the sums under 1 left some models at
+				// night far brighter than others.
+				"vec3 toLight(vec3 c) {\r\n" + //
+				"  return ((0.305306 * c + 0.682171) * c + 0.012523) * c;\r\n" + //
+				"}\r\n" + //
+				"vec3 toDisplay(vec3 c) {\r\n" + //
+				"  return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));\r\n" + //
+				"}\r\n" + //
 				"vec3 decodeNormal() {\r\n" + //
 				"  vec2 xy = texture2D(u_normalsMap, v_uv).yx * 2.0 - 1.0;\r\n" + //
 				"  \r\n" + //
@@ -597,13 +607,13 @@ public class MdxShaders {
 				"  }\r\n" + //
 				"  vec3 normal = decodeNormal();\r\n" + //
 				"  vec4 orm = getOrmColor();\r\n" + //
-				"  vec3 emissive = getEmissiveColor() * u_emissiveParams.x;\r\n" + //
-				"  vec3 tc = getTeamColor();\r\n" + //
+				"  vec3 emissive = toLight(getEmissiveColor()) * u_emissiveParams.x;\r\n" + //
+				"  vec3 tc = toLight(getTeamColor());\r\n" + //
 				"  float aoFactor = orm.r;\r\n" + //
 				"  float roughness = clamp(orm.g, 0.04, 1.0);\r\n" + //
 				"  float metallic = clamp(orm.b, 0.0, 1.0);\r\n" + //
 				"  float tcFactor = orm.a;\r\n" + //
-				"  vec3 diffuse = baseColor.rgb;\r\n" + //
+				"  vec3 diffuse = toLight(baseColor.rgb);\r\n" + //
 				(!menu ? "  if (tcFactor > 0.1) {\r\n" + 
 				"    diffuse = diffuse * (1.0 - tcFactor) + diffuse * tc * tcFactor;\r\n" + 
 				"  }\r\n" : "") + //
@@ -667,8 +677,8 @@ public class MdxShaders {
 				"  vec3 viewDir = normalize(v_worldEye);\r\n" + //
 				"  float iblScale = u_iblParams.x * mix(u_iblParams.y, 1.0, dayLevel);\r\n" + //
 				"  float nDotV = clamp(dot(worldNormal, viewDir), 0.0, 1.0);\r\n" + //
-				"  vec3 envDiffuse = max(getEnvironmentMapColor(worldNormal), vec3(0.18) * (0.6 + 0.4 * worldNormal.z));\r\n" + //
-				"  vec3 envSpecular = getEnvironmentMapColor(reflect(-viewDir, worldNormal));\r\n" + //
+				"  vec3 envDiffuse = toLight(max(getEnvironmentMapColor(worldNormal), vec3(0.18) * (0.6 + 0.4 * worldNormal.z)));\r\n" + //
+				"  vec3 envSpecular = toLight(getEnvironmentMapColor(reflect(-viewDir, worldNormal)));\r\n" + //
 				"  float smoothness = 1.0 - roughness;\r\n" + //
 				"  vec3 fresnel = specTint + (vec3(1.0) - specTint) * pow(1.0 - nDotV, 5.0) * smoothness;\r\n" + //
 				"  vec3 iblDiffuse = envDiffuse * iblScale;\r\n" + //
@@ -683,7 +693,7 @@ public class MdxShaders {
 				// The ground is lit by its lights alone, with no environment map light or highlights, so a model that is part of
 				// it has to be as well to match it.
 				"  #ifdef GROUND_SHADED\r\n" + //
-				"  color = diffuse * clamp(lambertFactorSum, 0.0, 1.0) + emissive;\r\n" + //
+				"  color = diffuse * toLight(clamp(lambertFactorSum, 0.0, 1.0)) + emissive;\r\n" + //
 				"  #endif\r\n" + //
 				"  if (u_tone.y > 0.0) {\r\n" + //
 				"    color *= u_tone.y;\r\n" + //
@@ -693,10 +703,10 @@ public class MdxShaders {
 				"    color = min(color, vec3(u_tone.z)) + span * soft / (vec3(1.0) + soft);\r\n" + //
 				"  }\r\n" + //
 				// The fog of war shade and the unit tint come in the vertex color, as with the classic models.
+				"  color = toDisplay(" + Shaders.HD_GRADE + " * color);\r\n" + //
 				"  color *= u_vertexColor.rgb;\r\n" + //
 				"  color = groundShaded(color);\r\n" + //
 				Shaders.fogSystem("u_unfogged < 0.5", null) + //
-				"  color = " + Shaders.HD_GRADE + " * color;\r\n" + //
 				// The unit's own transparency (invisibility, fading corpses, a trigger's alpha) and the geoset and layer alpha.
 				"  gl_FragColor = vec4(color, baseColor.a * v_layerAlpha * u_vertexColor.a);\r\n" + //
 				"}\r\n" + //

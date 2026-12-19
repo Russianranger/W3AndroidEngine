@@ -535,7 +535,7 @@ Android non installerà la release sopra questa copia, perché è firmata con un
     <string name="game_map_problem_information">Informazioni sulla mappa mancanti</string>
     <string name="game_map_folder_up">Livello superiore</string>
     <string name="game_save_damaged">La partita salvata è danneggiata.</string>
-    <string name="game_save_other_version">Salvata da un\'altra versione del motore.</string>
+    <string name="game_save_other_version">Salvata da un\'altra versione. I salvataggi delle versioni precedenti non possono essere caricati.</string>
     <string name="game_save_other_scripts">Salvata con altri script della mappa.</string>
     <string name="replay_none">Nessun replay</string>
     <string name="replay_delete">Eliminare il replay \'%1$s\'?</string>

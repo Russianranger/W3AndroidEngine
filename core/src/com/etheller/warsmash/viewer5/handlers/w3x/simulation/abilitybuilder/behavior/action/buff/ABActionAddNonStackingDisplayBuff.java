@@ -22,8 +22,11 @@ public class ABActionAddNonStackingDisplayBuff implements ABSingleAction {
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
 		final CBuff ability = this.buff.callback(game, caster, localStore, castId);
-		this.target.callback(game, caster, localStore, castId).addNonStackingDisplayBuff(game,
-				this.key.callback(game, caster, localStore, castId), ability);
+		final var theTarget = this.target.callback(game, caster, localStore, castId);
+		if ((theTarget == null) || (ability == null)) {
+			return;
+		}
+		theTarget.addNonStackingDisplayBuff(game, this.key.callback(game, caster, localStore, castId), ability);
 		localStore.put(ABLocalStoreKeys.LASTADDEDBUFF, ability);
 	}
 

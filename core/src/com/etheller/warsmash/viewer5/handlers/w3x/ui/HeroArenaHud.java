@@ -104,6 +104,10 @@ final class HeroArenaHud implements Disposable {
 	private static final float WINDOW_BOTTOM = 1f;
 	/** The ring picture's dark disc stops here; the icon is cut to that circle. */
 	private static final float RING_INNER = 0.63f;
+	/** The learn plus: its size and the distance of its middle from the button's, in radii, and how far a tap on it reaches. */
+	private static final float PLUS_SIZE = 0.5f;
+	private static final float PLUS_CENTER = 0.74f;
+	private static final float PLUS_REACH = 0.4f;
 	/** How much of the icon's picture the round cut takes, so that the icon's own border is left out. */
 	private static final float ICON_USED = 0.44f;
 	private static final int FAN_SEGMENTS = 32;
@@ -2072,9 +2076,9 @@ final class HeroArenaHud implements Disposable {
 			text(batch, this.smallFont, slot.levelText, box, slot.level >= slot.maxLevel ? GOLD : Color.WHITE);
 		}
 		if (slot.learnable) {
-			final float size = circle[2] * 0.5f;
-			final float px = circle[0] + (circle[2] * 0.74f) - (size / 2);
-			final float py = circle[1] + (circle[2] * 0.74f) - (size / 2);
+			final float size = circle[2] * PLUS_SIZE;
+			final float px = circle[0] + (circle[2] * PLUS_CENTER) - (size / 2);
+			final float py = circle[1] + (circle[2] * PLUS_CENTER) - (size / 2);
 			batch.setColor(Color.WHITE);
 			batch.draw(this.plus, worldX(px), worldY(py), worldW(size), worldH(size));
 		}
@@ -2399,9 +2403,22 @@ final class HeroArenaHud implements Disposable {
 					return Part.FAN;
 				}
 			}
+			for (int i = 0; i < this.fanCount; i++) {
+				if (this.fanSlots[i].shown && this.fanSlots[i].learnable && onPlus(this.fanCircles[i], x, y)) {
+					this.hitIndex = i;
+					return Part.FAN;
+				}
+			}
 		}
 		for (int i = 0; i < this.slots.length; i++) {
 			if (this.slots[i].shown && ArenaHudLayout.insideCircle(this.layout.abilities[i], x, y, slack)) {
+				this.hitIndex = i;
+				return Part.ABILITY;
+			}
+		}
+		for (int i = 0; i < this.slots.length; i++) {
+			// The plus stands partly outside its button; a tap there is still the plus's, if no button is under it.
+			if (this.slots[i].shown && this.slots[i].learnable && onPlus(this.layout.abilities[i], x, y)) {
 				this.hitIndex = i;
 				return Part.ABILITY;
 			}
@@ -2860,8 +2877,12 @@ final class HeroArenaHud implements Disposable {
 		return false;
 	}
 
+	/** Whether the point is on the plus drawn at the top right of a button, with a thumb's margin round it. */
 	static boolean onPlus(final float[] circle, final float x, final float y) {
-		return (x >= (circle[0] + (circle[2] * 0.2f))) && (y >= (circle[1] + (circle[2] * 0.2f)));
+		final float dx = x - (circle[0] + (circle[2] * PLUS_CENTER));
+		final float dy = y - (circle[1] + (circle[2] * PLUS_CENTER));
+		final float reach = circle[2] * PLUS_REACH;
+		return ((dx * dx) + (dy * dy)) <= (reach * reach);
 	}
 
 	/** Lets go of a finger held on the console, as when the scheme is left. */

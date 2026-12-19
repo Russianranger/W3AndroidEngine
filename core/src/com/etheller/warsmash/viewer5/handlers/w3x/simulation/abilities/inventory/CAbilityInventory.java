@@ -38,6 +38,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.COrderTarget
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.COrderTargetWidget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.OrderIds;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.players.CAllianceType;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.unit.CUnitTypeJass;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.AbilityActivationReceiver;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.AbilityTargetCheckReceiver;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.BooleanAbilityTargetCheckReceiver;
@@ -616,7 +617,11 @@ public class CAbilityInventory extends AbstractGenericNoIconAbility {
 			return;
 		}
 		if ((orderId >= OrderIds.itemUseFirst(nineSlots(game))) && (orderId <= OrderIds.itemUseLast(nineSlots(game)))) {
-			if (this.canUseItems) {
+			if (unit.isUnitType(CUnitTypeJass.POLYMORPHED)) {
+				// Measured on 1.29: a polymorphed or hexed unit keeps its items but cannot use them.
+				receiver.disabled();
+			}
+			else if (this.canUseItems) {
 				final int slot = itemUseSlot(game, orderId);
 				if ((slot < 0) || (this.itemsHeldAbilities[slot].size() < 1)) {
 					receiver.notAnActiveAbility();

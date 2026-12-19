@@ -97,6 +97,25 @@ class CustomCampaignProgressTest {
 		assertTrue(CCampaignProgress.isCustomCampaignButtonVisible(2));
 	}
 
+	@Test
+	void theLauncherReadsEveryCampaignsProgressFromOneReadOfTheFile() throws IOException {
+		CCampaignProgress.setCustomCampaign("first.w3n");
+		CCampaignProgress.setCustomCampaignButtonVisible(2, true);
+		CCampaignProgress.setCustomCampaign("second.w3n");
+		CCampaignProgress.setCustomCampaignButtonVisible(1, true);
+		CCampaignProgress.setCustomCampaign(null);
+
+		final java.util.Map<String, CCampaignProgress.Snapshot> all;
+		try (DataInputStream in = new DataInputStream(
+				new FileInputStream(profileFile(CCampaignProgress.CUSTOM_STORE_FILE)))) {
+			all = CCampaignProgress.readCustomSnapshots(in);
+		}
+		assertEquals(2, all.size());
+		assertTrue(all.get("first.w3n").isCustomCampaignButtonVisible(2));
+		assertFalse(all.get("first.w3n").isCustomCampaignButtonVisible(1));
+		assertTrue(all.get("second.w3n").isCustomCampaignButtonVisible(1));
+	}
+
 	private CampaignCatalog catalog() throws IOException {
 		final File listFile = new File(this.temp, "data/UI/CampaignInfo.txt");
 		listFile.getParentFile().mkdirs();

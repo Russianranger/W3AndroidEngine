@@ -105,6 +105,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.ui.PerfIndicator;
 
 public class AndroidLauncher extends AndroidApplication {
 	private volatile int frameCapHint;
+	private final DisplayRateHint displayRateHint = this::showFrameCap;
 	private int appliedFrameCapHint;
 	private boolean hintOnThisSurface;
 	private static final String TAG = "Warsmash";
@@ -164,17 +165,17 @@ public class AndroidLauncher extends AndroidApplication {
 	private final InputManager.InputDeviceListener keyboardWatch = new InputManager.InputDeviceListener() {
 		@Override
 		public void onInputDeviceAdded(final int deviceId) {
-			SystemBars.publishPhysicalKeyboard();
+			keyboardsChanged();
 		}
 
 		@Override
 		public void onInputDeviceRemoved(final int deviceId) {
-			SystemBars.publishPhysicalKeyboard();
+			keyboardsChanged();
 		}
 
 		@Override
 		public void onInputDeviceChanged(final int deviceId) {
-			SystemBars.publishPhysicalKeyboard();
+			keyboardsChanged();
 		}
 	};
 	private final Runnable loadWatcher = this::keepScreenOnWhileLoading;
@@ -284,57 +285,12 @@ public class AndroidLauncher extends AndroidApplication {
 			return;
 		}
 		MapListCache.setShared(GameCatalog.mapListFile(this));
-		RenderScaleStore.Holder.install(new RenderScaleStore() {
-			@Override
-			public int percent() {
-				return GraphicsSettings
-						.renderScalePercent(new EngineSettings(AndroidLauncher.this).graphics(GraphicsSettings.KEY_RENDER_SCALE, ""));
-			}
-
-			@Override
-			public void set(final int percent) {
-				new EngineSettings(AndroidLauncher.this).setGraphics(GraphicsSettings.KEY_RENDER_SCALE,
-						Integer.toString(percent));
-			}
-		});
-		TouchHudLayoutStore.Holder.install(new TouchHudLayoutStore() {
-			@Override
-			public void save(final com.etheller.warsmash.input.touch.TouchHudLayout layout) {
-				new EngineSettings(AndroidLauncher.this).setTouchHudLayout(layout);
-			}
-
-			@Override
-			public void saveTouchLayout(final com.etheller.warsmash.input.touch.TouchLayout layout) {
-				new EngineSettings(AndroidLauncher.this).setTouchLayout(layout);
-			}
-
-			@Override
-			public boolean arenaMultiboard() {
-				return new EngineSettings(AndroidLauncher.this).arenaMultiboard();
-			}
-
-			@Override
-			public void saveArenaMultiboard(final boolean shown) {
-				new EngineSettings(AndroidLauncher.this).setArenaMultiboard(shown);
-			}
-
-			@Override
-			public boolean experimentalControls() {
-				return new EngineSettings(AndroidLauncher.this).experimentalControls();
-			}
-
-			@Override
-			public com.etheller.warsmash.input.touch.ArenaSettings arenaSettings() {
-				return new EngineSettings(AndroidLauncher.this).arenaSettings();
-			}
-
-			@Override
-			public void saveArena(final com.etheller.warsmash.input.touch.ArenaSetting setting, final int value) {
-				new EngineSettings(AndroidLauncher.this).setArena(setting, value);
-			}
-		});
+		// The stores outlive this activity until the next game installs its own; made in a static context, they hold
+		// only the application, not this activity and through its listener the finished game.
+		RenderScaleStore.Holder.install(renderScaleStore(getApplicationContext()));
+		TouchHudLayoutStore.Holder.install(touchHudLayoutStore(getApplicationContext()));
 		PerfIndicator.installProbe(new AndroidPerfProbe(this));
-		DisplayRateHint.Holder.install(this::showFrameCap);
+		DisplayRateHint.Holder.install(this.displayRateHint);
 		WarsmashConstants.loadConstants(warsmashIni.get("Emulator"), warsmashIni);
 		// The warsmash.lan.* test settings of the ini are for runs started with a map, not for the launcher's games,
 		// and only a test (debuggable) build takes them.
@@ -594,6 +550,61 @@ public class AndroidLauncher extends AndroidApplication {
 		return true;
 	}
 
+	private static RenderScaleStore renderScaleStore(final Context settingsContext) {
+		return new RenderScaleStore() {
+			@Override
+			public int percent() {
+				return GraphicsSettings
+						.renderScalePercent(new EngineSettings(settingsContext).graphics(GraphicsSettings.KEY_RENDER_SCALE, ""));
+			}
+
+			@Override
+			public void set(final int percent) {
+				new EngineSettings(settingsContext).setGraphics(GraphicsSettings.KEY_RENDER_SCALE,
+						Integer.toString(percent));
+			}
+		};
+	}
+
+	private static TouchHudLayoutStore touchHudLayoutStore(final Context settingsContext) {
+		return new TouchHudLayoutStore() {
+			@Override
+			public void save(final com.etheller.warsmash.input.touch.TouchHudLayout layout) {
+				new EngineSettings(settingsContext).setTouchHudLayout(layout);
+			}
+
+			@Override
+			public void saveTouchLayout(final com.etheller.warsmash.input.touch.TouchLayout layout) {
+				new EngineSettings(settingsContext).setTouchLayout(layout);
+			}
+
+			@Override
+			public boolean arenaMultiboard() {
+				return new EngineSettings(settingsContext).arenaMultiboard();
+			}
+
+			@Override
+			public void saveArenaMultiboard(final boolean shown) {
+				new EngineSettings(settingsContext).setArenaMultiboard(shown);
+			}
+
+			@Override
+			public boolean experimentalControls() {
+				return new EngineSettings(settingsContext).experimentalControls();
+			}
+
+			@Override
+			public com.etheller.warsmash.input.touch.ArenaSettings arenaSettings() {
+				return new EngineSettings(settingsContext).arenaSettings();
+			}
+
+			@Override
+			public void saveArena(final com.etheller.warsmash.input.touch.ArenaSetting setting, final int value) {
+				new EngineSettings(settingsContext).setArena(setting, value);
+			}
+		};
+	}
+
 	/** Leaves the result for the launcher and gives the screen back to it. */
 	private void gameEnded(final GameResult result) {
 		writeResult(result);
@@ -851,6 +862,7 @@ public class AndroidLauncher extends AndroidApplication {
 			crashSource = null;
 		}
 		Movies.removePlayer(this.moviePlayer);
+		DisplayRateHint.Holder.uninstall(this.displayRateHint);
 		if (this.audioFocus != null) {
 			this.audioFocus.release();
 			this.audioFocus = null;
@@ -949,6 +961,19 @@ public class AndroidLauncher extends AndroidApplication {
 	 * A physical keyboard types into the game's text boxes by itself; the on-screen keyboard the touch controls open
 	 * for them would bring the system's navigation bar in for as long as it shows.
 	 */
+	/**
+	 * A keyboard was plugged in or taken away. Without one the system opens its on-screen keyboard for a focused text
+	 * box by itself and no key press would close it again; with one, or with no text box focused, it is closed.
+	 */
+	private void keyboardsChanged() {
+		SystemBars.publishPhysicalKeyboard();
+		if ((Gdx.input != null) && (OnscreenKeyboard.isPhysicalKeyboard() || !OnscreenKeyboard.isTextFieldFocused())) {
+			Gdx.input.setOnscreenKeyboardVisible(false);
+		}
+		this.barsWatch.removeCallbacks(this.hideBars);
+		this.barsWatch.postDelayed(this.hideBars, 400);
+	}
+
 	private void noticeKeyboard(final InputDevice device) {
 		if ((device != null) && SystemBars.isPhysicalKeyboard(device) && !OnscreenKeyboard.isPhysicalKeyboard()) {
 			OnscreenKeyboard.setPhysicalKeyboard(true);
@@ -1022,7 +1047,18 @@ public class AndroidLauncher extends AndroidApplication {
 			this.barsWatch.post(this.hideBars);
 			this.barsWatch.postDelayed(this.hideBars, 400);
 		}
-		return super.dispatchKeyEvent(libGdxKeyEvent(event));
+		final boolean handled = super.dispatchKeyEvent(libGdxKeyEvent(event));
+		return handled || isKeyboardKey(event);
+	}
+
+	/**
+	 * A key of a keyboard belongs to the game once libGDX has it: left unhandled it goes on to the window's own key
+	 * handling and focus navigation, which some systems answer by bringing their bars in. The system keys (Back,
+	 * volume, media, Home) stay with the system.
+	 */
+	private static boolean isKeyboardKey(final android.view.KeyEvent event) {
+		return ((event.getSource() & android.view.InputDevice.SOURCE_KEYBOARD) == android.view.InputDevice.SOURCE_KEYBOARD)
+				&& !event.isSystem();
 	}
 
 	/**

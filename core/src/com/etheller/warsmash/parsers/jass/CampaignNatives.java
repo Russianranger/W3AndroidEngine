@@ -66,6 +66,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnitClassification
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnitType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CWidget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.CAbilitySpellBase;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbilityDisableType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.hero.CAbilityHero;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
@@ -153,6 +154,18 @@ final class CampaignNatives {
 
 	private HandleJassType type(final String name) {
 		return this.globals.getHandleType(name);
+	}
+
+	// What the cooldown of a spell runs under: the key it starts it under, and the codes it is known by.
+	private static War3ID[] castingCooldownKeys(final CUnit unit, final CAbility ability) {
+		final java.util.LinkedHashSet<War3ID> keys = new java.util.LinkedHashSet<>();
+		if (ability instanceof CAbilitySpellBase) {
+			keys.add(((CAbilitySpellBase) ability).getCooldownKey());
+		}
+		keys.add(AbilityNatives.cooldownKey(unit, ability.getCode()));
+		keys.add(ability.getAlias());
+		keys.remove(null);
+		return keys.toArray(new War3ID[0]);
 	}
 
 	private static <T> T object(final List<JassValue> arguments, final int index) {
@@ -1512,11 +1525,19 @@ final class CampaignNatives {
 		add("UnitResetCooldown", (arguments, globalScope, triggerScope) -> {
 			final CUnit unit = object(arguments, 0);
 			if (unit != null) {
-				// Measured on 1.29: an order issued in the same tick still sees the cooldown.
+				// Measured on 1.29: an order issued in the same tick still sees the cooldown, and the spell whose
+				// effect event asks for the reset keeps the cooldown it started.
+				final CAbility casting = unit.getSpellEffectAbility();
+				final War3ID[] kept = (casting == null) ? null : castingCooldownKeys(unit, casting);
 				final CTimer reset = new CTimer() {
 					@Override
 					public void onFire(final CSimulation game) {
-						unit.resetCooldowns();
+						if (kept == null) {
+							unit.resetCooldowns();
+						}
+						else {
+							unit.resetCooldownsExcept(kept);
+						}
 					}
 				};
 				reset.setTimeoutTime(0);

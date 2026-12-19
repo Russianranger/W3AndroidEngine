@@ -197,6 +197,15 @@ public class CAbilityWayGate extends AbstractGenericAliasedAbility
 		this.destination = destination;
 	}
 
+	/**
+	 * Measured on 1.29: a gate does not move a unit to a destination point that is blocked for it (terrain or a tree
+	 * wall; a flyer is not blocked by trees); the unit walks on to the point instead.
+	 */
+	public boolean isDestinationBlockedFor(final CSimulation game, final CUnit unit) {
+		return (this.destination != null)
+				&& !game.getPathingGrid().isPathable(this.destination.x, this.destination.y, unit.getMovementType());
+	}
+
 	public boolean teleport(final CSimulation game, final CUnit gate, final CUnit unit) {
 		if (unit.isMovementDisabled() || (this.destination == null)) {
 			return false;

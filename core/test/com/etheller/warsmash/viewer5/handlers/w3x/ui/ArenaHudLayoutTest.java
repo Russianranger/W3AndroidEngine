@@ -174,9 +174,13 @@ class ArenaHudLayoutTest {
 	void onlyThePlusOfALearnedSkillLearns() {
 		final float[] circle = { 100, 100, 40 };
 		assertTrue(HeroArenaHud.onPlus(circle, 130, 130));
+		assertTrue(HeroArenaHud.onPlus(circle, 135, 125));
 		assertFalse(HeroArenaHud.onPlus(circle, 100, 100));
 		assertFalse(HeroArenaHud.onPlus(circle, 70, 130));
 		assertFalse(HeroArenaHud.onPlus(circle, 130, 70));
+		assertFalse(HeroArenaHud.onPlus(circle, 112, 112));
+		assertFalse(HeroArenaHud.onPlus(circle, 120, 100));
+		assertFalse(HeroArenaHud.onPlus(circle, 100, 120));
 	}
 
 	private static boolean onScreen(final float[] c, final float[] screen) {

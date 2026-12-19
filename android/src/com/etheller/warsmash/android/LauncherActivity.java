@@ -499,8 +499,10 @@ public class LauncherActivity extends AndroidApplication {
 		this.deltaRunning = true;
 		this.deltaWaiters.add(then);
 		final GameCatalog.Campaigns known = this.campaigns;
-		final com.etheller.warsmash.launcher.AchievementDefs defs = this.catalog.achievementDefs();
+		final com.etheller.warsmash.launcher.GameCatalog gameCatalog = this.catalog;
 		new Thread(() -> {
+			// Waits for the catalog's worker, which may still be reading the campaigns: not for the interface thread.
+			final com.etheller.warsmash.launcher.AchievementDefs defs = gameCatalog.achievementDefs();
 			final ProfileData data = ProfileData.load(this.profiles, name, known, defs);
 			final ProgressDelta delta = data.lastGameDelta();
 			if (delta != null) {
@@ -600,6 +602,17 @@ public class LauncherActivity extends AndroidApplication {
 			backdrop.play();
 		}
 		updateMusic();
+		logMenuState();
+	}
+
+	/** What decides whether the menu moves and plays music, so that a bug report tells why one of them is missing. */
+	private void logMenuState() {
+		final File track = menuMusic();
+		Log.i(TAG, "Menu: animated background option=" + this.preferences.getBoolean(KEY_ANIMATED, true)
+				+ " system animations=" + ValueAnimator.areAnimatorsEnabled() + " scene renderer="
+				+ (this.renderer != null) + "; music option=" + this.preferences.getBoolean(KEY_MUSIC, true)
+				+ " track=" + (track == null ? "none in the skin cache" : track.getName()) + " playing="
+				+ (this.music != null) + " page=" + this.shown);
 	}
 
 	@Override
@@ -920,6 +933,12 @@ public class LauncherActivity extends AndroidApplication {
 	 */
 	BackdropView sceneBackdrop(final String scene, final Drawable stand, final int layer, final String skinField,
 			final String fallbackField, final FogSettings fog, final int fogVersion) {
+		return sceneBackdrop(scene, stand, layer, skinField, fallbackField, fog, fogVersion, null);
+	}
+
+	/** @param campaign the custom campaign whose files hold the scene's model, or null for a model of the game data */
+	BackdropView sceneBackdrop(final String scene, final Drawable stand, final int layer, final String skinField,
+			final String fallbackField, final FogSettings fog, final int fogVersion, final File campaign) {
 		final LauncherBoard b = this.board;
 		final String recorded = this.art.sceneName(scene);
 		final Bitmap still = this.art.poster(scene);
@@ -935,7 +954,7 @@ public class LauncherActivity extends AndroidApplication {
 			final ScenePlacement live = ScenePlacement.onBoard(recorded, b, CampaignChoice.RECORDING_ASPECT);
 			final Rectangle clip = glRect(0, 0, b.width, b.height);
 			this.buildingScenes[layer] = new GlueBackdropRenderer.Request(++this.sceneRequests, skinField,
-					fallbackField, fog, fogVersion, glRect(live.x, live.y, live.w, live.h), clip);
+					fallbackField, fog, fogVersion, glRect(live.x, live.y, live.w, live.h), clip).inCampaign(campaign);
 			this.buildingSceneViews[layer] = view;
 		}
 		return view;

@@ -141,6 +141,10 @@ public class CBehaviorFinishTransformation implements CBehavior {
 		}
 	}
 
+	public boolean isTransformingBy(final AbilityBuilderAbility transformAbility) {
+		return this.ability == transformAbility;
+	}
+
 	@Override
 	public void begin(CSimulation game) {
 	}

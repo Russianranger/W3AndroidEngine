@@ -22,13 +22,16 @@ public class ABActionSetHp implements ABSingleAction {
 		if (this.isPercent != null) {
 			percent = this.isPercent.callback(game, caster, localStore, castId);
 		}
+		final CUnit targetUnit = this.target.callback(game, caster, localStore, castId);
+		if (targetUnit == null) {
+			return;
+		}
 		if (percent) {
-			final CUnit targetUnit = this.target.callback(game, caster, localStore, castId);
 			targetUnit.setCurrentHp(game,
 					this.amount.callback(game, caster, localStore, castId) * targetUnit.getMaximumLife());
 		}
 		else {
-			this.target.callback(game, caster, localStore, castId).setCurrentHp(game,
+			targetUnit.setCurrentHp(game,
 					this.amount.callback(game, caster, localStore, castId));
 		}
 	}

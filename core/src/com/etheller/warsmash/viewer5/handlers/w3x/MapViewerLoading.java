@@ -138,9 +138,11 @@ final class MapViewerLoading {
 				miscData.readTXT(stream, true);
 			}
 		}
-		if (data.has("war3mapMisc.txt")) {
-			try (InputStream stream = data.getResourceAsStream("war3mapMisc.txt")) {
-				miscData.readTXT(stream, true);
+		for (final String file : new String[] { "war3campaignMisc.txt", "war3mapMisc.txt" }) {
+			if (data.has(file)) {
+				try (InputStream stream = data.getResourceAsStream(file)) {
+					miscData.readTXT(stream, true);
+				}
 			}
 		}
 		final Element misc = miscData.get("Misc");

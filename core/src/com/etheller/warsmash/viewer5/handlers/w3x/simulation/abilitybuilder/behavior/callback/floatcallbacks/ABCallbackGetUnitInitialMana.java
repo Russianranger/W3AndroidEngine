@@ -12,7 +12,8 @@ public class ABCallbackGetUnitInitialMana extends ABFloatCallback {
 	
 	@Override
 	public Float callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return (float) unit.callback(game, caster, localStore, castId).getUnitType().getManaInitial();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? 0f : (float) source.getUnitType().getManaInitial();
 	}
 
 }

@@ -535,7 +535,7 @@ O Android não instalará a versão oficial sobre esta cópia, pois ela é assin
     <string name="game_map_problem_information">Informações do mapa ausentes</string>
     <string name="game_map_folder_up">Subir um nível</string>
     <string name="game_save_damaged">O jogo salvo está danificado.</string>
-    <string name="game_save_other_version">Salvo por outra versão do motor.</string>
+    <string name="game_save_other_version">Salvo por outra versão. Jogos salvos de versões anteriores não podem ser carregados.</string>
     <string name="game_save_other_scripts">Salvo com outros scripts de mapa.</string>
     <string name="replay_none">Nenhum replay</string>
     <string name="replay_delete">Excluir o replay \'%1$s\'?</string>

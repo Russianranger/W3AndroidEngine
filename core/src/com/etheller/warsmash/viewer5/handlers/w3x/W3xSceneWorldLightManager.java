@@ -37,6 +37,12 @@ public class W3xSceneWorldLightManager implements SceneLightManager, W3xSceneLig
 	 */
 	private static final float HD_UNIT_DAY_FILL = 0.2f;
 	private static final float HD_UNIT_NIGHT_FILL = 0.45f;
+	/**
+	 * At full night the Reforged models keep about half of their daytime brightness, as the ground does: their sun,
+	 * fill and environment map light all go down together to this share of the day's.
+	 */
+	private static final float HD_UNIT_NIGHT_STRENGTH = 0.22f;
+	private static final float HD_IBL_SCALE = 0.7f;
 	public final List<LightInstance> lights;
 	private FloatBuffer lightDataCopyHeap;
 	private final DataTexture unitLightsTexture;
@@ -149,7 +155,8 @@ public class W3xSceneWorldLightManager implements SceneLightManager, W3xSceneLig
 		final float grey = (0.299f * red) + (0.587f * green) + (0.114f * blue);
 		final boolean hd = this.viewer.isHdGraphics();
 		if (hd) {
-			final float maxStrength = 1f + ((HD_NIGHT_MAX_STRENGTH - 1f) * this.viewer.dynamicShadowManager.getNight());
+			final float nightStrength = terrain ? HD_NIGHT_MAX_STRENGTH : HD_UNIT_NIGHT_STRENGTH;
+			final float maxStrength = 1f + ((nightStrength - 1f) * this.viewer.dynamicShadowManager.getNight());
 			if ((light.get(base + 11) * grey) > maxStrength) {
 				light.put(base + 11, maxStrength / grey);
 			}
@@ -169,10 +176,19 @@ public class W3xSceneWorldLightManager implements SceneLightManager, W3xSceneLig
 				light.put(base + 15, (hd ? HD_TERRAIN_NIGHT_FILL : DE_TERRAIN_NIGHT_FILL) * night);
 			}
 			else {
-				light.put(base + 15,
-						HD_UNIT_DAY_FILL + ((HD_UNIT_NIGHT_FILL - HD_UNIT_DAY_FILL) * night));
+				light.put(base + 15, hd ? HD_UNIT_DAY_FILL * unitNightDim()
+						: HD_UNIT_DAY_FILL + ((HD_UNIT_NIGHT_FILL - HD_UNIT_DAY_FILL) * night));
 			}
 		}
+	}
+
+	private float unitNightDim() {
+		return 1f + ((HD_UNIT_NIGHT_STRENGTH - 1f) * this.viewer.dynamicShadowManager.getNight());
+	}
+
+	@Override
+	public float getHdIblScale() {
+		return HD_IBL_SCALE * unitNightDim();
 	}
 
 	@Override

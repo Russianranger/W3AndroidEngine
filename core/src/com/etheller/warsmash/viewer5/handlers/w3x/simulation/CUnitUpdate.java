@@ -55,10 +55,14 @@ final class CUnitUpdate {
 
 	static final double DRAWN_FACING_TICK = 0.03;
 
+	/** The game clock is counted in tenths of a millisecond: float timer expiries that drift under it still read as their own time. */
+	static final double DRAWN_FACING_TIME_RESOLUTION = 1e-4;
+
 	static final float DRAWN_FACING_SNAP = 0.1f;
 
 	static void updateDrawnFacing(final CUnit self, final double time) {
-		final int tick = (int) StrictMath.floor((time / DRAWN_FACING_TICK) + 1e-6);
+		final int tick = (int) StrictMath.floor((StrictMath.rint(time / DRAWN_FACING_TIME_RESOLUTION)
+				* (DRAWN_FACING_TIME_RESOLUTION / DRAWN_FACING_TICK)) + 1e-6);
 		if (Float.isNaN(self.stats.drawnFacing) || (self.stats.drawnFacingTick == Integer.MIN_VALUE)) {
 			if (Float.isNaN(self.stats.drawnFacing)) {
 				self.stats.drawnFacing = self.facing;
@@ -543,7 +547,11 @@ final class CUnitUpdate {
 							}
 						}
 
-						self.beginBehavior(game, self.orders.currentBehavior.update(game));
+						self.walkInterrupted = false;
+						final CBehavior updated = self.orders.currentBehavior.update(game);
+						if (!self.walkInterrupted) {
+							self.beginBehavior(game, updated);
+						}
 					} else {
 						// check to auto acquire targets
 						self.autoAcquireTargets(game, self.movement.moveDisabled);

@@ -12,7 +12,8 @@ public class ABCallbackGetBuffHandleAsString extends ABStringCallback {
 	
 	@Override
 	public String callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return "" + buff.callback(game, caster, localStore, castId).getHandleId();
+		final var source = buff.callback(game, caster, localStore, castId);
+		return source == null ? "0" : "" + source.getHandleId();
 	}
 
 }

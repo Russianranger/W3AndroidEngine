@@ -1,5 +1,6 @@
 package com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.human.mountainking;
 
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.enumtypes.CEffectType;
 import com.etheller.warsmash.units.GameObject;
 import com.etheller.warsmash.util.War3ID;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
@@ -64,6 +65,8 @@ public class CAbilityThunderBolt extends CAbilityTargetSpellBase {
 						public void onHit(final CSimulation game, CProjectile projectile, final AbilityTarget target) {
 							final CUnit unitTarget = target.visit(AbilityTargetUnitVisitor.INSTANCE);
 							if (unitTarget != null) {
+								// A bolt of a map that gives it a Targetart and no missile is only that art on the target.
+								game.createTemporarySpellEffectOnUnit(unitTarget, getAlias(), CEffectType.TARGET);
 								unitTarget.damage(game, caster, DAMAGE_FLAGS, CAttackType.SPELLS, CDamageType.LIGHTNING,
 										CWeaponSoundTypeJass.WHOKNOWS.name(), damage);
 								if (!unitTarget.isDead()) {

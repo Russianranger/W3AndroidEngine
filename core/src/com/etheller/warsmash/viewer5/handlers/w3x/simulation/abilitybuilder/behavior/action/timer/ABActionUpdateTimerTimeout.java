@@ -19,7 +19,9 @@ public class ABActionUpdateTimerTimeout implements ABSingleAction {
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
 		final CTimer theT = this.timer.callback(game, caster, localStore, castId);
-		game.changeTimerTimeout(theT, this.timeout.callback(game, caster, localStore, castId));
+		if (theT != null) {
+			game.changeTimerTimeout(theT, this.timeout.callback(game, caster, localStore, castId));
+		}
 	}
 
 	@Override

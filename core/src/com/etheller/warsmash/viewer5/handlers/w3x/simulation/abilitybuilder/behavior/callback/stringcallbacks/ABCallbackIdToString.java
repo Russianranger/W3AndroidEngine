@@ -12,7 +12,8 @@ public class ABCallbackIdToString extends ABStringCallback {
 	
 	@Override
 	public String callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return value.callback(game, caster, localStore, castId).asStringValue();
+		final var source = value.callback(game, caster, localStore, castId);
+		return source == null ? null : source.asStringValue();
 	}
 
 }

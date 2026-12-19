@@ -12,7 +12,8 @@ public class ABCallbackGetUnitQueueSize extends ABIntegerCallback {
 	
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return queue.callback(game, caster, localStore, castId).size();
+		final var source = queue.callback(game, caster, localStore, castId);
+		return source == null ? 0 : source.size();
 	}
 
 }

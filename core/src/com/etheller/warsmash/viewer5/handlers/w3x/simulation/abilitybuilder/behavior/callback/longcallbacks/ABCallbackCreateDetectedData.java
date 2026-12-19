@@ -13,8 +13,10 @@ public class ABCallbackCreateDetectedData extends ABLongCallback {
 	
 	@Override
 	public Long callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		long ply = playerDetectedData.callback(game, caster, localStore, castId);
-		byte val = detectionLevel.callback(game, caster, localStore, castId).byteValue();
+		final Integer playerData = playerDetectedData.callback(game, caster, localStore, castId);
+		final Integer level = detectionLevel.callback(game, caster, localStore, castId);
+		long ply = playerData == null ? 0 : playerData;
+		byte val = level == null ? 0 : level.byteValue();
 		return val + (ply<<8);
 	}
 

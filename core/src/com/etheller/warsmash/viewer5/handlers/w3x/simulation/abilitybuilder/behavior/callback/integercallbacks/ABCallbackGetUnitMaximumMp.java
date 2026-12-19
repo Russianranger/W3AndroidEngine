@@ -12,8 +12,8 @@ public class ABCallbackGetUnitMaximumMp extends ABIntegerCallback {
 
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return unit == null ? caster.getMaximumMana()
-				: unit.callback(game, caster, localStore, castId).getMaximumMana();
+		final CUnit target = unit == null ? caster : unit.callback(game, caster, localStore, castId);
+		return target == null ? 0 : target.getMaximumMana();
 	}
 
 }

@@ -745,6 +745,9 @@ public class War3MapRenderController implements SimulationRenderController, Rend
 			final float facing, final boolean building, final Float scalingOverride, final Float walkSpeedOverride,
 			final Float runSpeedOverride) {
 		final RenderUnit renderPeer = this.viewer.unitToRenderPeer.get(simulationUnit);
+		if (renderPeer == null) {
+			return;
+		}
 
 		final RenderUnitType typeData = this.viewer.getUnitTypeData(typeId);
 		final float unitZ = Math.max(this.viewer.getWalkableRenderHeight(unitX, unitY),

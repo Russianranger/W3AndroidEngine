@@ -18,6 +18,13 @@ public interface DisplayRateHint {
 			installed = hint;
 		}
 
+		/** Takes the hint away if it is still the one installed, as a platform window that closes must. */
+		public static void uninstall(final DisplayRateHint hint) {
+			if (installed == hint) {
+				installed = null;
+			}
+		}
+
 		public static void frameCap(final int fps) {
 			final DisplayRateHint hint = installed;
 			if (hint != null) {

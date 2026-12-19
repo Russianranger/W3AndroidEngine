@@ -222,6 +222,7 @@ public final class ImageUtils {
 	public static void endUiTextureRecording() {
 		final Set<String> recorded = recordedTextures;
 		recordedTextures = null;
+		recordingThread = null;
 		dropPrefetched();
 		if ((recorded == null) || recorded.isEmpty() || (Gdx.files == null)) {
 			return;

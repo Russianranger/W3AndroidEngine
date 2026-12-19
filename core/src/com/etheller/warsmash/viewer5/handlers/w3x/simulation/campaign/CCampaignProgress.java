@@ -209,6 +209,15 @@ public final class CCampaignProgress {
 		return new Snapshot(parseCustom(in).get(key));
 	}
 
+	/** The progress of every campaign a profile's file of them holds, by campaign key, from one read of the file. */
+	public static Map<String, Snapshot> readCustomSnapshots(final DataInputStream in) throws IOException {
+		final Map<String, Snapshot> snapshots = new HashMap<>();
+		for (final Map.Entry<String, Progress> entry : parseCustom(in).entrySet()) {
+			snapshots.put(entry.getKey(), new Snapshot(entry.getValue()));
+		}
+		return snapshots;
+	}
+
 	public static void writeAll(final DataOutputStream out) throws IOException {
 		out.writeInt(STORE_VERSION);
 		out.writeInt(PROGRESS.size());

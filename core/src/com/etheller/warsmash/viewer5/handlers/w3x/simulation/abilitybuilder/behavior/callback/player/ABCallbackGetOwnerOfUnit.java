@@ -13,7 +13,8 @@ public class ABCallbackGetOwnerOfUnit extends ABPlayerCallback {
 	
 	@Override
 	public CPlayer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return game.getPlayer(unit.callback(game, caster, localStore, castId).getPlayerIndex());
+		final CUnit owned = unit.callback(game, caster, localStore, castId);
+		return owned == null ? null : game.getPlayer(owned.getPlayerIndex());
 	}
 
 }

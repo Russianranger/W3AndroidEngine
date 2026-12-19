@@ -12,7 +12,8 @@ public class ABCallbackPlayerToStateModValue extends ABIntegerCallback {
 	
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return 1 << player.callback(game, caster, localStore, castId).getId();
+		final var source = player.callback(game, caster, localStore, castId);
+		return source == null ? 0 : 1 << source.getId();
 	}
 
 }

@@ -102,7 +102,7 @@ class StaticStateTest {
 			// Tables of object field accessors, filled once and only read after.
 			"jass.ObjectFieldNatives#UNIT_INT_GET", "jass.ObjectFieldNatives#UNIT_INT_SET", "jass.ObjectFieldNatives#UNIT_REAL_GET", "jass.ObjectFieldNatives#UNIT_REAL_SET", "jass.ObjectFieldNatives#UNIT_BOOL_GET", "jass.ObjectFieldNatives#UNIT_BOOL_SET",
 			"jass.ObjectFieldNatives#UNIT_STRING_GET", "jass.ObjectFieldNatives#UNIT_STRING_SET", "jass.ObjectFieldNatives#ITEM_INT_GET", "jass.ObjectFieldNatives#ITEM_INT_SET", "jass.ObjectFieldNatives#ITEM_STRING_GET", "jass.ObjectFieldNatives#ITEM_STRING_SET", "jass.ObjectFieldNatives#ITEM_REAL_GET", "jass.ObjectFieldNatives#ITEM_REAL_SET", "jass.ObjectFieldNatives#ITEM_BOOL_GET", "jass.ObjectFieldNatives#ITEM_BOOL_SET", "jass.ObjectFieldNatives#ITEM_ARMOR_TYPES",
-			"jass.OsKeys#VIRTUAL_TO_GDX", "jass.OsKeys#GDX_TO_VIRTUAL", "jass.ScriptAnimTypes#ANIM_NAMES", "jass.ScriptAnimTypes#SUB_ANIMS",
+			"jass.CommonSupplement#ENTRIES", "jass.OsKeys#VIRTUAL_TO_GDX", "jass.OsKeys#GDX_TO_VIRTUAL", "jass.ScriptAnimTypes#ANIM_NAMES", "jass.ScriptAnimTypes#SUB_ANIMS",
 			// Failures of ability builder actions already logged, so that one failing timer logs once.
 			"simulation.abilitybuilder.core.ABActionGuard#LOGGED_SITES",
 			// The script log file.
@@ -297,7 +297,8 @@ class StaticStateTest {
 			"core.viewer5.handlers.blp.Bc7Decoder#ALPHA_INDEX_BITS",
 			// Touch input of the one screen and the player's finger; owned by the input code, not by a game.
 			"core.input.touch.OnscreenKeyboard#coveredHeightPixels",
-			"core.input.touch.OnscreenKeyboard#physicalKeyboard", "core.input.touch.TouchInputRouter#installed",
+			"core.input.touch.OnscreenKeyboard#physicalKeyboard", "core.input.touch.OnscreenKeyboard#textFieldFocused",
+			"core.input.touch.TouchInputRouter#installed",
 			"core.input.touch.TouchInputRouter#interceptor", "core.input.touch.TouchHudLayout#installed",
 			"core.input.touch.VirtualCursor#active", "core.input.touch.VirtualCursor#x", "core.input.touch.VirtualCursor#y",
 			"core.input.touch.VirtualCursor#fingerInput", "core.input.touch.VirtualCursor#mouseOver",

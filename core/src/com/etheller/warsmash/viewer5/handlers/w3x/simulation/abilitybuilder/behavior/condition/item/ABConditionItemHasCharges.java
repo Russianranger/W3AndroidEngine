@@ -20,7 +20,8 @@ public class ABConditionItemHasCharges extends ABCondition {
 
 			return ability.getItem().getCharges() > 0;
 		} else {
-			return item.callback(game, caster, localStore, castId).getCharges() > 0;
+			final var theItem = item.callback(game, caster, localStore, castId);
+			return (theItem != null) && (theItem.getCharges() > 0);
 		}
 	}
 

@@ -341,7 +341,10 @@ final class MeleeUIInput {
 		if (unit != this.ui.selectedUnit) {
 			cancelActiveCommand();
 		}
-		this.ui.portrait.setSelectedUnit(unit);
+		if (unit == null) {
+			this.ui.infoPanel.dropPortraitWait();
+			this.ui.portrait.setSelectedUnit(null);
+		}
 		this.ui.selectedUnit = unit;
 		this.ui.commands.setDraggingItem(null);
 		if (unit == null) {
@@ -385,6 +388,7 @@ final class MeleeUIInput {
 		}
 		else {
 			unit.getSimulationUnit().addStateListener(this.ui);
+			this.ui.infoPanel.waitPortraitForFrame(unit);
 			this.ui.infoPanel.reloadSelectedUnitUI(unit);
 		}
 	}

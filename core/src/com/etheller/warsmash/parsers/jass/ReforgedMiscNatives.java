@@ -273,7 +273,11 @@ final class ReforgedMiscNatives {
 			if (unit != null) {
 				final War3ID skin = new War3ID(integer(arguments, 1));
 				unit.setScriptSkinId(skin);
-				this.commands.send(() -> this.viewer.setUnitSkin(unit, skin));
+				// Through the simulation's render controller, so that with the simulation thread the redraw comes in
+				// order with the unit's other events and with its state of this step.
+				if (this.simulation.getUnitData().getUnitType(skin) != null) {
+					this.simulation.getSimulationRenderController().unitUpdatedType(unit, skin, true);
+				}
 			}
 			return null;
 		});

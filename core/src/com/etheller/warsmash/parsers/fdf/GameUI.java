@@ -252,12 +252,14 @@ public final class GameUI extends AbstractUIFrame implements UIFrame {
 			throw new RuntimeException(e);
 		}
 		// TODO eliminate duplicate read of skin TXT!!
-		if (dataSource.has("war3mapSkin.txt")) {
-			try (InputStream miscDataTxtStream = dataSource.getResourceAsStream("war3mapSkin.txt")) {
-				skinsTable.readTXT(miscDataTxtStream, true);
-			}
-			catch (final IOException e) {
-				throw new RuntimeException(e);
+		for (final String file : new String[] { "war3campaignSkin.txt", "war3mapSkin.txt" }) {
+			if (dataSource.has(file)) {
+				try (InputStream miscDataTxtStream = dataSource.getResourceAsStream(file)) {
+					skinsTable.readTXT(miscDataTxtStream, true);
+				}
+				catch (final IOException e) {
+					throw new RuntimeException(e);
+				}
 			}
 		}
 		final Element defaultSkin = skinsTable.get("Default");
@@ -286,12 +288,14 @@ public final class GameUI extends AbstractUIFrame implements UIFrame {
 			throw new RuntimeException(e);
 		}
 		// TODO eliminate duplicate read of skin TXT!!
-		if (dataSource.has("war3mapSkin.txt")) {
-			try (InputStream miscDataTxtStream = dataSource.getResourceAsStream("war3mapSkin.txt")) {
-				skinsTable.readTXT(miscDataTxtStream, true);
-			}
-			catch (final IOException e) {
-				throw new RuntimeException(e);
+		for (final String file : new String[] { "war3campaignSkin.txt", "war3mapSkin.txt" }) {
+			if (dataSource.has(file)) {
+				try (InputStream miscDataTxtStream = dataSource.getResourceAsStream(file)) {
+					skinsTable.readTXT(miscDataTxtStream, true);
+				}
+				catch (final IOException e) {
+					throw new RuntimeException(e);
+				}
 			}
 		}
 		final Element main = skinsTable.get("Main");

@@ -12,7 +12,8 @@ public class ABCallbackTruncateFloatToInteger extends ABIntegerCallback {
 	
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return value.callback(game, caster, localStore, castId).intValue();
+		final var source = value.callback(game, caster, localStore, castId);
+		return source == null ? 0 : source.intValue();
 	}
 
 }

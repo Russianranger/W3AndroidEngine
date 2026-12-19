@@ -16,8 +16,10 @@ public class ABConditionIsUnitInRangeOfUnit extends ABCondition {
 
 	@Override
 	public Boolean callback(CSimulation game, CUnit casterUnit, Map<String, Object> localStore, final int castId) {
-		return caster.callback(game, casterUnit, localStore, castId).canReach(target.callback(game, casterUnit, localStore, castId),
-				range.callback(game, casterUnit, localStore, castId));
+		final CUnit reaching = caster.callback(game, casterUnit, localStore, castId);
+		final var reached = target.callback(game, casterUnit, localStore, castId);
+		final Float reach = range.callback(game, casterUnit, localStore, castId);
+		return (reaching != null) && (reached != null) && reaching.canReach(reached, reach == null ? 0f : reach);
 	}
 
 }

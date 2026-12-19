@@ -1,7 +1,9 @@
 package com.etheller.warsmash.viewer5.handlers.mdx;
 
+import java.io.IOException;
 import java.lang.reflect.Array;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -20,6 +22,7 @@ import com.hiveworkshop.rms.parsers.mdlx.AnimationMap;
 import com.hiveworkshop.rms.parsers.mdlx.InterpolationType;
 import com.hiveworkshop.rms.parsers.mdlx.MdlxAnimatedObject;
 import com.hiveworkshop.rms.parsers.mdlx.MdlxGenericObject;
+import com.hiveworkshop.rms.parsers.mdlx.MdlxGeoset;
 import com.hiveworkshop.rms.parsers.mdlx.MdlxLayer;
 import com.hiveworkshop.rms.parsers.mdlx.MdlxMaterial;
 import com.hiveworkshop.rms.parsers.mdlx.MdlxModel;
@@ -37,8 +40,8 @@ import com.hiveworkshop.rms.parsers.mdlx.timeline.MdlxTimeline;
  * The effects of the Reforged graphics packages are mostly "popcorn" emitters: they name a PopcornFX effect file
  * ({@code CORN} chunk) that this engine cannot play, so a model with only those draws nothing. The Classic data has
  * the same model with particle emitters, ribbons and event objects, which are drawn instead: a model without any
- * geometry is replaced by the Classic one, and a model with geometry (a doodad, a building, a unit) keeps its own
- * meshes and takes the Classic emitters, attached to the bones of the same name.
+ * geometry that shows is replaced by the Classic one, and a model with geometry (a doodad, a building, a unit) keeps
+ * its own meshes and takes the Classic emitters, attached to the bones of the same name.
  */
 final class ClassicEffects {
 	private ClassicEffects() {
@@ -53,6 +56,8 @@ final class ClassicEffects {
 	private static final String GLOW_TEXTURE = "Textures\\Genericglow64.blp";
 	private static final String GLOW_TEXTURE_ALT = "Textures\\GenericGlow64.blp";
 	private static final int MAX_FALLBACK_EMITTERS = 4;
+	private static final int DDS_MAGIC = 0x20534444;
+	private static final int DXT5 = 0x35545844;
 
 	private static float readScale() {
 		try {
@@ -85,7 +90,7 @@ final class ClassicEffects {
 				Log.warn("Classic version of " + candidate + " not read: " + e);
 			}
 		}
-		if ((classic != null) && model.geosets.isEmpty()) {
+		if ((classic != null) && (model.geosets.isEmpty() || !hasVisibleGeometry(viewer, model))) {
 			return classic;
 		}
 		if (emissionScale > 0) {
@@ -95,6 +100,100 @@ final class ClassicEffects {
 			}
 		}
 		return model;
+	}
+
+	/**
+	 * Whether a geoset of the model can show. The Reforged Wisp's only mesh is alpha tested against a diffuse without
+	 * any alpha: it carries the PopcornFX effect that is the whole Wisp and draws nothing itself.
+	 */
+	static boolean hasVisibleGeometry(final ModelViewer viewer, final MdlxModel model) {
+		// Only a model drawn by a lasting effect can be all effect; the texture is read for no other.
+		boolean lasting = false;
+		for (final MdlxParticleEmitterPopcorn popcorn : model.particleEmittersPopcorn) {
+			lasting |= popcorn.animationVisiblityGuide.toLowerCase(Locale.ROOT).contains("always=on");
+		}
+		if (!lasting) {
+			return true;
+		}
+		String diffuse = null;
+		for (final MdlxGeoset geoset : model.geosets) {
+			final long materialId = geoset.materialId;
+			if ((materialId < 0) || (materialId >= model.materials.size())) {
+				return true;
+			}
+			final List<MdlxLayer> layers = model.materials.get((int) materialId).layers;
+			if (layers.isEmpty()) {
+				return true;
+			}
+			final MdlxLayer layer = layers.get(0);
+			if ((layer.filterMode != MdlxLayer.FilterMode.TRANSPARENT) || (layer.textureId < 0)
+					|| (layer.textureId >= model.textures.size())) {
+				return true;
+			}
+			final MdlxTexture texture = model.textures.get(layer.textureId);
+			if ((texture.replaceableId != 0) || texture.path.isEmpty()) {
+				return true;
+			}
+			if (diffuse == null) {
+				diffuse = texture.path;
+			}
+			else if (!diffuse.equalsIgnoreCase(texture.path)) {
+				return true;
+			}
+		}
+		return (diffuse == null) || !withoutAlpha(viewer.dataSource, diffuse);
+	}
+
+	/** Whether the texture is a DXT5 .dds whose largest image has no alpha anywhere; false when it cannot tell. */
+	private static boolean withoutAlpha(final DataSource dataSource, final String path) {
+		final int dot = path.lastIndexOf('.');
+		if (dot <= Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))) {
+			return false;
+		}
+		final String ddsPath = path.substring(0, dot) + ".dds";
+		final String found = dataSource.findFirst(ddsPath.replace('/', '\\'), ddsPath.replace('\\', '/'));
+		if (found == null) {
+			return false;
+		}
+		final ByteBuffer data;
+		try {
+			data = dataSource.read(found);
+		}
+		catch (final IOException e) {
+			return false;
+		}
+		if ((data == null) || (data.remaining() < 128)) {
+			return false;
+		}
+		final ByteBuffer dds = data.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+		final int start = dds.position();
+		if ((dds.getInt(start) != DDS_MAGIC) || (dds.getInt(start + 84) != DXT5)) {
+			return false;
+		}
+		final int height = dds.getInt(start + 12);
+		final int width = dds.getInt(start + 16);
+		final long blocks = (long) Math.max(1, (width + 3) / 4) * Math.max(1, (height + 3) / 4);
+		if ((start + 128 + (blocks * 16)) > dds.limit()) {
+			return false;
+		}
+		// each 16 byte block starts with its two alpha end points and 16 three bit indices; with both end points zero
+		// every index means zero except 7, which is full alpha
+		for (long block = 0; block < blocks; block++) {
+			final int offset = (int) (start + 128 + (block * 16));
+			if ((dds.get(offset) != 0) || (dds.get(offset + 1) != 0)) {
+				return false;
+			}
+			long indices = 0;
+			for (int i = 5; i >= 0; i--) {
+				indices = (indices << 8) | (dds.get(offset + 2 + i) & 0xFF);
+			}
+			for (int texel = 0; texel < 16; texel++) {
+				if (((indices >>> (texel * 3)) & 7) == 7) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/**

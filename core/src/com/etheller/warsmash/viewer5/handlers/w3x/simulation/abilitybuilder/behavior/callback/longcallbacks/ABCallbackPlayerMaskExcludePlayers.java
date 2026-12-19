@@ -15,7 +15,10 @@ public class ABCallbackPlayerMaskExcludePlayers extends ABLongCallback {
 	public Long callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
 		long dat = 0;
 		for (ABPlayerCallback player : players) {
-			dat |= 1 << player.callback(game, caster, localStore, castId).getId();
+			final var each = player.callback(game, caster, localStore, castId);
+			if (each != null) {
+				dat |= 1 << each.getId();
+			}
 		}
 		
 		return ~dat;

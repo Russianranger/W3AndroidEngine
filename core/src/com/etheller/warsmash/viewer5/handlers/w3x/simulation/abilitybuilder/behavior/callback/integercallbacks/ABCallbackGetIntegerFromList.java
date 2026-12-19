@@ -14,7 +14,12 @@ public class ABCallbackGetIntegerFromList extends ABIntegerCallback {
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore,
 			final int castId) {
-		return list.callback(game, caster, localStore, castId).get(index.callback(game, caster, localStore, castId));
+		final var values = list.callback(game, caster, localStore, castId);
+		final Integer at = index.callback(game, caster, localStore, castId);
+		if ((values == null) || (at == null) || (at < 0) || (at >= values.size())) {
+			return 0;
+		}
+		return values.get(at);
 	}
 
 }

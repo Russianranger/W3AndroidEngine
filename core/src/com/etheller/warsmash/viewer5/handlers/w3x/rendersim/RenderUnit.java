@@ -193,15 +193,12 @@ public class RenderUnit implements RenderWidget {
 		map.setSimulationAnimationListener(simulationUnit, this.unitAnimationListenerImpl);
 
 		if (typeData != null) {
-			boolean changedAnimProps = false;
 			for (final SecondaryTag secondaryTag : typeData.getRequiredAnimationNames()) {
-				if (this.unitAnimationListenerImpl.addSecondaryTag(secondaryTag)) {
-					changedAnimProps = true;
-				}
+				this.unitAnimationListenerImpl.addSecondaryTag(secondaryTag);
 			}
-			if (changedAnimProps) {
-				this.unitAnimationListenerImpl.forceResetCurrentAnimation();
-			}
+			// A new model stands until the game asks for something else: an instance without a sequence shows every
+			// geoset at once, the build stages and the large team glow planes of the buildings among them.
+			this.unitAnimationListenerImpl.forceResetCurrentAnimation();
 			map.simulationAnimationTagsReady(simulationUnit, this.unitAnimationListenerImpl);
 
 			heapZ[2] = flyHeight;

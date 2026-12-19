@@ -535,7 +535,7 @@ Android n\'installera pas la version officielle par-dessus cette copie, car elle
     <string name="game_map_problem_information">Informations de la carte manquantes</string>
     <string name="game_map_folder_up">Dossier parent</string>
     <string name="game_save_damaged">La partie sauvegardée est endommagée.</string>
-    <string name="game_save_other_version">Sauvegardée par une autre version du moteur.</string>
+    <string name="game_save_other_version">Sauvegardée par une autre version. Les sauvegardes des versions antérieures ne peuvent pas être chargées.</string>
     <string name="game_save_other_scripts">Sauvegardée avec d\'autres scripts de carte.</string>
     <string name="replay_none">Aucun replay</string>
     <string name="replay_delete">Supprimer le replay \'%1$s\' ?</string>

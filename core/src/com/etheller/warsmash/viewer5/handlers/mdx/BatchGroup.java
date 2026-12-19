@@ -517,8 +517,9 @@ public class BatchGroup extends GenericGroup {
 			final Batch batch = batches.get(index);
 			final Geoset geoset = batch.geoset;
 			final Layer layer = this.hd ? batch.material.layers.get(0) : batch.layer;
-			// Additive glows, modulated layers and the like are light, not matter.
-			if (layer.filterMode > 2) {
+			// Additive glows, modulated layers and the like are light, not matter, and so is the team glow, which the
+			// buildings carry as large planes.
+			if ((layer.filterMode > 2) || (model.replaceables.get(instance.layerTextures[layer.index]) == 2)) {
 				continue;
 			}
 			if ((instance.geosetColors[geoset.index][3] <= 0.01f) || (instance.layerAlphas[layer.index] <= 0.01f)) {

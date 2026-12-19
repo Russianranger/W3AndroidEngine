@@ -347,8 +347,22 @@ public class Jass2 {
 			final String jassFilePath, final boolean keep) {
 		final String jassFile = jassFilePath;
 		try {
+			final boolean isCommon = jassFile.toLowerCase(Locale.US).endsWith("common.j");
 			try (InputStream stream = dataSource.getResourceAsStream(jassFile)) {
-				JassParseCache.parse(jassFile, stream, jassProgramVisitor, keep);
+				if (isCommon) {
+					// older game data lacks what a newer editor's scripts call: those are declared after the file
+					final byte[] bytes = readAll(stream);
+					JassParseCache.parse(jassFile, new java.io.ByteArrayInputStream(bytes), jassProgramVisitor, keep);
+					final String missing = CommonSupplement.missingFrom(new String(bytes, StandardCharsets.ISO_8859_1));
+					if (!missing.isEmpty()) {
+						JassParseCache.parse(jassFile + "#supplement",
+								new java.io.ByteArrayInputStream(missing.getBytes(StandardCharsets.ISO_8859_1)),
+								jassProgramVisitor, keep);
+					}
+				}
+				else {
+					JassParseCache.parse(jassFile, stream, jassProgramVisitor, keep);
+				}
 			}
 			return null;
 		}
@@ -357,6 +371,16 @@ public class Jass2 {
 			JassLog.report(e);
 			return e;
 		}
+	}
+
+	private static byte[] readAll(final InputStream stream) throws IOException {
+		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		final byte[] buffer = new byte[16384];
+		int read;
+		while ((read = stream.read(buffer)) != -1) {
+			bytes.write(buffer, 0, read);
+		}
+		return bytes.toByteArray();
 	}
 
 	public static ConfigEnvironment loadConfig(final DataSource dataSource, final Viewport uiViewport,

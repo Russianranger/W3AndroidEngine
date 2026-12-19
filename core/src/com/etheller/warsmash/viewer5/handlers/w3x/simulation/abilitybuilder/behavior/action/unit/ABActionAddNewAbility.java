@@ -19,11 +19,15 @@ public class ABActionAddNewAbility implements ABSingleAction {
 	@Override
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
+		final var theUnit = this.unit.callback(game, caster, localStore, castId);
+		if (theUnit == null) {
+			return;
+		}
 		final CAbility ability = game.getAbilityData()
 				.getAbilityType(this.id.callback(game, caster, localStore, castId))
 				.createAbility(game.getHandleIdAllocator().createId());
 		localStore.put(ABLocalStoreKeys.LASTCREATEDABILITY, ability);
-		this.unit.callback(game, caster, localStore, castId).add(game, ability);
+		theUnit.add(game, ability);
 	}
 
 	@Override

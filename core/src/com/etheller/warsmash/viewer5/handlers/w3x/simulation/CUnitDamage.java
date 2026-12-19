@@ -327,7 +327,7 @@ final class CUnitDamage {
 			}
 			if (flags.isNonlethal() && self.life < 1) {
 				self.life = 1;
-			} else if (self.life < 0) {
+			} else if (self.life < CUnit.LIFE_UNDER_WHICH_DEAD) {
 				self.life = 0;
 			}
 			if (self.production.constructing && (self.life < lifeBefore)) {

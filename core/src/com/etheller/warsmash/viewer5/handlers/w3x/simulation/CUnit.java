@@ -281,6 +281,8 @@ public class CUnit extends CWidget implements GoneFromGame {
 	static final int GUARD_RETURN_LOST = 1;
 	static final int GUARD_RETURN_GIVE_UP = 2;
 	public static final War3ID CREEP_SLEEP = War3ID.fromString("Asla");
+	/** Measured on 1.29: a unit left with less life than this is dead, and shows and keeps none. */
+	public static final float LIFE_UNDER_WHICH_DEAD = 0.405f;
 	CAbility finishedSpell;
 	static final float SLEEP_AFTER_WAKE_SECONDS = 2.0f;
 	private Boolean canSleepOverride;
@@ -329,6 +331,7 @@ public class CUnit extends CWidget implements GoneFromGame {
 
 	private final IntIntMap rawcodeToCooldownExpireTime = new IntIntMap(4);
 	private final IntIntMap rawcodeToCooldownStartTime = new IntIntMap(4);
+	private CAbility spellEffectAbility;
 
 	private CTimer fadeTimer;
 	int fadeHoldGeneration = -1;
@@ -2002,6 +2005,26 @@ public class CUnit extends CWidget implements GoneFromGame {
 		return CUnitOrders.pollNextOrderBehavior(this, game);
 	}
 
+	/**
+	 * Measured on 1.29: a script that places a unit with SetUnitPosition ends the order it was on: a walk (move, smart,
+	 * attack or patrol to a point), a chase of a unit (follow, attack, a cast on the way), an attack in range and a
+	 * hold; SetUnitX and SetUnitY leave it going.
+	 */
+	/** Set when interruptWalk ended the behavior that is updating, so that its update does not put it back. */
+	boolean walkInterrupted;
+
+	public void interruptWalk(final CSimulation game) {
+		final CBehavior current = this.orders.currentBehavior;
+		if (isDead() || !((current instanceof CBehaviorMove) || (current instanceof CBehaviorPatrol)
+				|| (current instanceof CBehaviorAttackMove) || (current instanceof CBehaviorAttack)
+				|| (current instanceof CBehaviorHoldPosition))) {
+			return;
+		}
+		order(game, new COrderNoTarget(this.playerIndex, 0, OrderIds.stop, false), false);
+		this.orders.lastStartedOrder = null;
+		this.walkInterrupted = true;
+	}
+
 	public boolean isMoving() {
 		return getCurrentBehavior() instanceof CBehaviorMove;
 	}
@@ -2318,8 +2341,11 @@ public class CUnit extends CWidget implements GoneFromGame {
 		CUnitStats.checkStateEvents(this, false);
 	}
 
-	void applyLife(final CSimulation simulation, final float life) {
+	void applyLife(final CSimulation simulation, float life) {
 		final boolean wasDead = isDead();
+		if ((life > 0) && (life < LIFE_UNDER_WHICH_DEAD)) {
+			life = 0;
+		}
 		super.setLife(simulation, life);
 		if (isDead() && !wasDead) {
 			CUnitDeath.kill(this, simulation, null);
@@ -2454,6 +2480,32 @@ public class CUnit extends CWidget implements GoneFromGame {
 	public void setPathingDisabled(final boolean pathingDisabled) {
 		this.movement.pathingDisabled = pathingDisabled;
 		setNoCollisionMovementType(pathingDisabled);
+	}
+
+	/** The spell whose effect event is being handled, so that its triggers cannot end the cooldown the spell just started. */
+	public CAbility getSpellEffectAbility() {
+		return this.spellEffectAbility;
+	}
+
+	public void setSpellEffectAbility(final CAbility ability) {
+		this.spellEffectAbility = ability;
+	}
+
+	/** Ends every cooldown except the ones running under the given keys. */
+	public void resetCooldownsExcept(final War3ID[] keptKeys) {
+		final int[] expire = new int[keptKeys.length];
+		final int[] start = new int[keptKeys.length];
+		for (int i = 0; i < keptKeys.length; i++) {
+			expire[i] = this.rawcodeToCooldownExpireTime.get(keptKeys[i].getValue(), -1);
+			start[i] = this.rawcodeToCooldownStartTime.get(keptKeys[i].getValue(), -1);
+		}
+		resetCooldowns();
+		for (int i = 0; i < keptKeys.length; i++) {
+			if (expire[i] != -1) {
+				this.rawcodeToCooldownExpireTime.put(keptKeys[i].getValue(), expire[i]);
+				this.rawcodeToCooldownStartTime.put(keptKeys[i].getValue(), start[i]);
+			}
+		}
 	}
 
 	public void resetCooldowns() {

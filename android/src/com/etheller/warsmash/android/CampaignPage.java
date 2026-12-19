@@ -7,6 +7,7 @@ import static com.etheller.warsmash.launcher.LauncherKeys.KEY_CUSTOM_CAMPAIGN;
 import static com.etheller.warsmash.launcher.LauncherKeys.KEY_DIFFICULTY;
 import static com.etheller.warsmash.launcher.LauncherKeys.KEY_MISSION;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -117,14 +118,21 @@ final class CampaignPage extends LauncherViews {
 	private void sceneBehind(final FrameLayout view, final CampaignCatalog.Entry entry, final CampaignCatalog.Entry look) {
 		sceneBehind(view, look != null ? CampaignChoice.campaignScene(look) : "roc_prologue",
 				look != null ? look.getData().getBackground() : "TutorialBackdrop",
-				look != null ? look.getData().getBackgroundFogSettings() : null);
+				look != null ? look.getData().getBackgroundFogSettings() : null,
+				(look != null) && look.hasOwnBackground() && (entry != null) ? entry.getCustomFile() : null);
 	}
 
 	/** A scene darkening to the right, where the list is. */
 	private void sceneBehind(final FrameLayout view, final String scene, final String background,
 			final FogSettings fog) {
+		sceneBehind(view, scene, background, fog, null);
+	}
+
+	/** @param campaign the custom campaign whose files hold the background model, or null for the game's */
+	private void sceneBehind(final FrameLayout view, final String scene, final String background,
+			final FogSettings fog, final File campaign) {
 		view.addView(this.activity.sceneBackdrop(scene, this.activity.homePage.sceneStill(),
-				LauncherActivity.LAYER_PAGE, this.activity.backdropField(background), background, fog, 0), 0,
+				LauncherActivity.LAYER_PAGE, this.activity.backdropField(background), background, fog, 0, campaign), 0,
 				new FrameLayout.LayoutParams(MATCH, MATCH));
 		final View shade = new View(this.activity);
 		shade.setBackground(gradient(false, new int[] { Color.TRANSPARENT, Color.TRANSPARENT,
@@ -531,6 +539,16 @@ final class CampaignPage extends LauncherViews {
 			reveal(chosenRow);
 		}
 		this.activity.setPage(view, LauncherActivity.PAGE_MISSIONS);
+		if (entry.isCustom() && !this.activity.campaigns.hasMissionPictures(entry)) {
+			// The previews are read for this campaign only, off the interface thread; the page shows them once they are.
+			final GameCatalog.Campaigns known = this.activity.campaigns;
+			final int generation = this.activity.generation;
+			this.activity.catalog.missionPictures(known, entry, found -> {
+				if ((found != null) && (known == this.activity.campaigns) && (generation == this.activity.generation)) {
+					showMissions();
+				}
+			});
+		}
 	}
 
 	/** The classic campaign's header and name, centred under the scene left of the list. */

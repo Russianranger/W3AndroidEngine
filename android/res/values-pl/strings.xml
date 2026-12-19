@@ -535,7 +535,7 @@ Android nie zainstaluje wydania nad tą kopią, ponieważ jest podpisana innym k
     <string name="game_map_problem_information">Brak informacji o mapie</string>
     <string name="game_map_folder_up">Poziom wyżej</string>
     <string name="game_save_damaged">Zapisana gra jest uszkodzona.</string>
-    <string name="game_save_other_version">Zapisano w innej wersji silnika.</string>
+    <string name="game_save_other_version">Zapisano w innej wersji. Zapisów ze starszych wersji nie można wczytać.</string>
     <string name="game_save_other_scripts">Zapisano z innymi skryptami mapy.</string>
     <string name="replay_none">Brak powtórek</string>
     <string name="replay_delete">Usunąć powtórkę \'%1$s\'?</string>

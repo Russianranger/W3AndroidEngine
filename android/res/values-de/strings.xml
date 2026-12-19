@@ -535,7 +535,7 @@ Android installiert die Release-Version nicht über diese Kopie, weil sie mit ei
     <string name="game_map_problem_information">Karteninformationen fehlen</string>
     <string name="game_map_folder_up">Eine Ebene höher</string>
     <string name="game_save_damaged">Der Spielstand ist beschädigt.</string>
-    <string name="game_save_other_version">Von einer anderen Engine-Version gespeichert.</string>
+    <string name="game_save_other_version">Von einer anderen Version gespeichert. Spielstände älterer Versionen lassen sich nicht laden.</string>
     <string name="game_save_other_scripts">Mit anderen Kartenskripten gespeichert.</string>
     <string name="replay_none">Keine Wiederholungen</string>
     <string name="replay_delete">Wiederholung \'%1$s\' löschen?</string>

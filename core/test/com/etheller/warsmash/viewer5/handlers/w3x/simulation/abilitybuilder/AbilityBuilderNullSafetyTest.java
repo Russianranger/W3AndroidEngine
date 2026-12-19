@@ -18,13 +18,18 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.callback.floatcallbacks.ABFloatCallback;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.callback.integercallbacks.ABIntegerCallback;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.action.timer.ABActionKillTimer;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.action.timer.ABActionRemoveTimer;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.callback.timercallbacks.ABTimerCallback;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.condition.logical.ABConditionAnd;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.condition.logical.ABConditionNot;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.condition.logical.ABConditionOr;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.condition.timer.ABConditionIsTimerActive;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.core.ABAction;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.core.ABActionGuard;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.core.ABCondition;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.timer.ABTimer;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 
 class AbilityBuilderNullSafetyTest {
 	private static final String NUMERIC = "com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.condition.numeric.ABCondition";
@@ -180,5 +185,34 @@ class AbilityBuilderNullSafetyTest {
 		timer.onFire(null);
 		assertEquals(1, runs[0]);
 		assertTrue(store.isEmpty());
+	}
+
+	private static ABTimerCallback timerOf(final CTimer timer) {
+		return new ABTimerCallback() {
+			@Override
+			public CTimer callback(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
+					final int castId) {
+				return timer;
+			}
+		};
+	}
+
+	@Test
+	void missingStoredTimerIsNotRunning() throws Exception {
+		final ABConditionIsTimerActive active = new ABConditionIsTimerActive();
+		set(active, "timer", timerOf(null));
+		assertFalse(active.callback(null, null, new HashMap<>(), 0));
+		set(active, "timer", timerOf(new ABTimer(null, new HashMap<>(), new ArrayList<>(), 1)));
+		assertFalse(active.callback(null, null, new HashMap<>(), 0));
+	}
+
+	@Test
+	void timerActionsOnAMissingTimerDoNothing() throws Exception {
+		final ABActionKillTimer kill = new ABActionKillTimer();
+		set(kill, "timer", timerOf(null));
+		kill.runAction(null, null, new HashMap<>(), 0);
+		final ABActionRemoveTimer remove = new ABActionRemoveTimer();
+		set(remove, "timer", timerOf(null));
+		remove.runAction(null, null, new HashMap<>(), 0);
 	}
 }

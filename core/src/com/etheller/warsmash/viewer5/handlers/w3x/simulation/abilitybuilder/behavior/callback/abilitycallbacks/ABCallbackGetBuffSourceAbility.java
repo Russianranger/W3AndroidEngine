@@ -13,7 +13,8 @@ public class ABCallbackGetBuffSourceAbility extends ABAbilityCallback {
 	
 	@Override
 	public CAbility callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return buff.callback(game, caster, localStore, castId).getSourceAbility();
+		final var source = buff.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getSourceAbility();
 	}
 
 }

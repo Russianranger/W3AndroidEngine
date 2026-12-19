@@ -72,7 +72,7 @@ public class WarsmashConstants {
 
 	public static boolean USE_NINE_ITEM_INVENTORY = true;
 
-	public static CRaceManager RACE_MANAGER;
+	public static volatile CRaceManager RACE_MANAGER;
 
 	private static final String[] DEFAULT_JASS_FILE_LIST = { "Scripts\\common.j", "Scripts\\Blizzard.j",
 			"Scripts\\war3map.j" };
@@ -140,7 +140,7 @@ public class WarsmashConstants {
 	 * The constants the game data is read with, without the switches of a game's run: the launcher reads its data on
 	 * threads of its own, also while a game it started runs, from an ini it read earlier.
 	 */
-	public static void loadDataConstants(final GameObject emulatorConstants, final DataTable warsmashIni) {
+	public static synchronized void loadDataConstants(final GameObject emulatorConstants, final DataTable warsmashIni) {
 		MAX_PLAYERS = emulatorConstants.getFieldValue(KEY_MAX_PLAYERS);
 		GAME_VERSION = emulatorConstants.getFieldValue(KEY_GAME_VERSION);
 		CATCH_CURSOR = emulatorConstants.getFieldValue(KEY_CATCH_CURSOR) == 1;
@@ -166,12 +166,12 @@ public class WarsmashConstants {
 				.getFieldValue(KEY_PARSE_REIGN_OF_CHAOS_BETA_MODELS_INSTEAD) == 1;
 		USE_NINE_ITEM_INVENTORY = emulatorConstants.getFieldValue(KEY_USE_NINE_ITEM_INVENTORY) == 1;
 		final String races = emulatorConstants.getField("Races");
-		RACE_MANAGER = new CRaceManager();
+		final CRaceManager raceManager = new CRaceManager();
 		if ((races == null) || races.isEmpty()) {
-			RACE_MANAGER.addRace("Human", 1, 1);
-			RACE_MANAGER.addRace("Orc", 2, 2);
-			RACE_MANAGER.addRace("Undead", 3, 4);
-			RACE_MANAGER.addRace("NightElf", 4, 3);
+			raceManager.addRace("Human", 1, 1);
+			raceManager.addRace("Orc", 2, 2);
+			raceManager.addRace("Undead", 3, 4);
+			raceManager.addRace("NightElf", 4, 3);
 		}
 		else {
 			final String[] raceKeys = races.split(",");
@@ -180,11 +180,12 @@ public class WarsmashConstants {
 				if (raceElement == null) {
 					throw new IllegalStateException("Missing data in warsmash.ini for race: " + raceKey);
 				}
-				RACE_MANAGER.addRace(raceKey, raceElement.getFieldValue("RaceID"),
+				raceManager.addRace(raceKey, raceElement.getFieldValue("RaceID"),
 						raceElement.getFieldValue("RacePrefID"));
 			}
 		}
-		RACE_MANAGER.build();
+		raceManager.build();
+		RACE_MANAGER = raceManager;
 		ABILITY_COMPATIBILITY = emulatorConstants.getFieldAsList("AbilityCompatibility");
 	}
 

@@ -13,11 +13,13 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehavior
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.OrderIds;
 
 /**
- * Measured on 1.29: a unit ordered to "move" onto an active Way Gate goes through it only when that brings it back to
- * the gate: a gate near the drop point must lead back to it, and the unit must not have a straight walk to the gate's
- * near side (from there it just walks up to it). Otherwise it walks up to the gate like to any structure. A ground
- * unit is moved once it comes within the gate's range (half its area) plus the gate's collision of the point nearest
- * the gate it can stand on. A flyer flies onto the gate and is moved on reaching it, and stays at the destination.
+ * Measured on 1.29: a ground unit ordered to "move" onto an active Way Gate walks up to the gate and is moved to its
+ * destination when it gets there; a destination that is blocked (terrain or a tree wall) is walked to on foot instead,
+ * and a gate the unit cannot get up to (one walled in by trees) does nothing, the unit stopping as near as it can get.
+ * Where a gate near the drop point leads back to the gate and the unit has no straight walk to the gate's near side,
+ * the unit is moved once it comes within the gate's range (half its area) plus the gate's collision of the point
+ * nearest the gate it can stand on, and goes on through the gate that brings it back. A flyer flies onto the gate and is
+ * moved on reaching it, and stays at the destination.
  */
 public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor implements PairAbilityLocator {
 	private static final float CELL = 32f;
@@ -25,6 +27,7 @@ public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor imple
 	private static final float STRAIGHT_WALK_STEP = 16f;
 
 	private CUnit goalGate;
+	private boolean direct;
 	private boolean returning;
 	private CUnit entryGate;
 	private float entryX;
@@ -37,9 +40,21 @@ public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor imple
 	public CBehavior reset(final CSimulation game, final CUnit gate) {
 		this.goalGate = gate;
 		this.returning = false;
+		this.direct = false;
 		this.entryGate = null;
 		if (!leadsBackToGate(game, gate)) {
-			return this.unit.getMoveBehavior().reset(OrderIds.move, new AbilityPointTarget(gate.getX(), gate.getY()));
+			final CAbilityWayGate wayGate = CAbilityWayGate.getWayGateAbility(game, this.unit, gate, true, false);
+			if ((wayGate == null) || (wayGate.getDestination() == null) || this.unit.isMovementDisabled()) {
+				return this.unit.getMoveBehavior().reset(OrderIds.move,
+						new AbilityPointTarget(gate.getX(), gate.getY()));
+			}
+			updateEntry(game, gate);
+			if (distance(this.entryX, this.entryY, gate.getX(), gate.getY()) > arriveDistance(gate)) {
+				// no way up to the gate: the unit walks as near as it can and stops there
+				return this.unit.getMoveBehavior().reset(OrderIds.move,
+						new AbilityPointTarget(gate.getX(), gate.getY()));
+			}
+			this.direct = true;
 		}
 		return super.reset(game, OrderIds.move, gate, this);
 	}
@@ -60,6 +75,9 @@ public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor imple
 		if (wayGate == null) {
 			return false;
 		}
+		if (this.direct) {
+			return distance(this.unit.getX(), this.unit.getY(), gate.getX(), gate.getY()) <= arriveDistance(gate);
+		}
 		if (isFlyer()) {
 			// reached within this step
 			return distance(this.unit.getX(), this.unit.getY(), gate.getX(),
@@ -76,6 +94,9 @@ public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor imple
 		if (gate != null) {
 			final CAbilityWayGate wayGate = CAbilityWayGate.getWayGateAbility(simulation, this.unit, gate, true,
 					false);
+			if (this.direct) {
+				return arriveAtGate(simulation, gate, wayGate);
+			}
 			if ((wayGate != null) && wayGate.teleport(simulation, gate, this.unit)) {
 				if (this.returning) {
 					// back at the gate it was sent to, it walks on up to it like to any structure
@@ -93,6 +114,33 @@ public class CBehaviorMoveThroughWayGate extends CBehaviorMoveIntoRangeFor imple
 			}
 		}
 		return this.unit.pollNextOrderBehavior(simulation);
+	}
+
+	/**
+	 * Measured on 1.29: the gate moves a unit that has walked up to it when the destination point is not blocked (by
+	 * terrain or a tree wall, whatever the unit's size); otherwise the unit goes on to the destination on foot and stops
+	 * as near to it as it can get.
+	 */
+	private CBehavior arriveAtGate(final CSimulation simulation, final CUnit gate, final CAbilityWayGate wayGate) {
+		final AbilityPointTarget destination = (wayGate == null) ? null : wayGate.getDestination();
+		if (destination == null) {
+			return this.unit.pollNextOrderBehavior(simulation);
+		}
+		if (wayGate.isDestinationBlockedFor(simulation, this.unit)) {
+			return this.unit.getMoveBehavior().reset(OrderIds.move,
+					new AbilityPointTarget(destination.x, destination.y));
+		}
+		wayGate.teleport(simulation, gate, this.unit);
+		return this.unit.pollNextOrderBehavior(simulation);
+	}
+
+	private float arriveDistance(final CUnit gate) {
+		return gate.getUnitType().getCollisionSize() + this.unit.getUnitType().getCollisionSize();
+	}
+
+	/** True while the unit walks up to a gate that will move it; if it cannot get up to it the order ends there. */
+	public boolean walksUpToGate() {
+		return this.direct;
 	}
 
 	private boolean isFlyer() {

@@ -36,7 +36,10 @@ public class ABActionCreateLocationVisionModifier implements ABAction {
 					this.duration.callback(game, caster, localStore, castId));
 		}
 		if (this.player != null) {
-			this.player.callback(game, caster, localStore, castId).addFogModifer(game, vision, false);
+			final var thePlayer = this.player.callback(game, caster, localStore, castId);
+			if (thePlayer != null) {
+				thePlayer.addFogModifer(game, vision, false);
+			}
 		}
 		localStore.put(ABLocalStoreKeys.LASTCREATEDVISIONMODIFIER, vision);
 	}

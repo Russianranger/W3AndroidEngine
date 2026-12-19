@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.etheller.warsmash.datasources.DataSource;
+import com.etheller.warsmash.parsers.jass.CommonSupplement;
 import com.etheller.warsmash.parsers.w3x.War3Map;
 
 /**
@@ -87,6 +88,7 @@ final class MapScriptCalls {
 			}
 			names.addAll(names(withoutStringsAndComments(text)));
 		}
+		names.addAll(CommonSupplement.names());
 		cachedFor = data;
 		cached = complete ? names : new HashSet<>();
 		return cached;

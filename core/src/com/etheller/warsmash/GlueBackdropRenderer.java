@@ -1,10 +1,13 @@
 package com.etheller.warsmash;
 
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Locale;
+import java.util.Objects;
 
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
@@ -16,6 +19,7 @@ import com.badlogic.gdx.utils.BufferUtils;
 import com.etheller.warsmash.datasources.BorrowedDataSource;
 import com.etheller.warsmash.datasources.DataSource;
 import com.etheller.warsmash.parsers.fdf.GameUI;
+import com.etheller.warsmash.parsers.w3x.War3Campaign;
 import com.etheller.warsmash.units.DataTable;
 import com.etheller.warsmash.units.Element;
 import com.etheller.warsmash.util.GraphicsContext;
@@ -66,6 +70,8 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 		final int menuFogVersion;
 		final Rectangle viewport;
 		final Rectangle clip;
+		/** The custom campaign whose files hold the model, or null for a model of the game data. */
+		File campaign;
 
 		/**
 		 * @param fog the scene's fog, or null for the menu fog of the given game version
@@ -86,8 +92,15 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 			return this.id;
 		}
 
+		/** The scene's model is one of a custom campaign's own files. */
+		public Request inCampaign(final File campaignFile) {
+			this.campaign = campaignFile;
+			return this;
+		}
+
 		boolean sameScene(final Request other) {
 			return (other != null) && this.skinField.equals(other.skinField)
+					&& Objects.equals(this.campaign, other.campaign)
 					&& String.valueOf(this.fallbackField).equals(String.valueOf(other.fallbackField))
 					&& (this.fog == other.fog) && (this.menuFogVersion == other.menuFogVersion);
 		}
@@ -121,6 +134,8 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 	private volatile boolean dataFailed;
 	private boolean dataRequested;
 	private MdxViewer viewer;
+	private War3Campaign campaignOpen;
+	private DataSource campaignData;
 	private int vertexArray;
 	/** The GL the vertex array was made with, which leaves deletes alone once its context is lost. */
 	private GL30 vertexArrayGl;
@@ -312,6 +327,41 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 		}
 	}
 
+	/**
+	 * The files a request's model and its textures are read from: the game data, with a custom campaign's over them
+	 * for the campaign's own background. The viewer reads the textures itself, so it is given the same files.
+	 */
+	private DataSource dataOf(final File campaign) throws IOException {
+		if (campaign == null) {
+			if (this.viewer.dataSource != this.dataSource) {
+				this.viewer.setDataSource(this.dataSource);
+			}
+			return this.dataSource;
+		}
+		if ((this.campaignOpen == null) || !campaign.equals(this.campaignOpen.getFile())) {
+			closeCampaign();
+			this.campaignOpen = War3Campaign.open(campaign);
+			this.campaignData = this.campaignOpen.over(this.dataSource);
+		}
+		if (this.viewer.dataSource != this.campaignData) {
+			this.viewer.setDataSource(this.campaignData);
+		}
+		return this.campaignData;
+	}
+
+	private void closeCampaign() {
+		this.campaignData = null;
+		if (this.campaignOpen != null) {
+			try {
+				this.campaignOpen.close();
+			}
+			catch (final IOException e) {
+				Log.error(e);
+			}
+			this.campaignOpen = null;
+		}
+	}
+
 	/** Loads the layer's model when it has none yet; as the menu does, birth plays first. */
 	private void prepare(final int index) {
 		final Layer layer = this.layers[index];
@@ -323,8 +373,8 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 			if (((path == null) || path.equals(layer.request.skinField)) && (layer.request.fallbackField != null)) {
 				path = GameUI.trySkinField(this.skin, layer.request.fallbackField);
 			}
-			final MdxModel model = War3MapViewer.loadModelMdx(this.dataSource, this.viewer, path, PathSolver.DEFAULT,
-					null);
+			final DataSource data = dataOf(layer.request.campaign);
+			final MdxModel model = War3MapViewer.loadModelMdx(data, this.viewer, path, PathSolver.DEFAULT, null);
 			if ((model == null) || model.cameras.isEmpty()) {
 				fail(index);
 				return;
@@ -353,7 +403,7 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 			}
 			place(layer);
 		}
-		catch (final RuntimeException e) {
+		catch (final RuntimeException | IOException e) {
 			Log.error(e);
 			fail(index);
 		}
@@ -429,6 +479,7 @@ public class GlueBackdropRenderer implements ApplicationListener, CanvasProvider
 			this.vertexArrayGl.glDeleteVertexArrays(1, arrays);
 			this.vertexArray = 0;
 		}
+		closeCampaign();
 		final DataSource data = this.dataSource;
 		this.dataSource = null;
 		if (data != null) {

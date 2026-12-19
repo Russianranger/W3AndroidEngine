@@ -1441,7 +1441,9 @@ public class CBehaviorMove implements CBehavior {
 	private CBehavior endOfPartialPath(final CSimulation simulation, final MovementType movementType,
 			final float collisionSize) {
 		final boolean plainMove = (this.rangedBehavior == null)
-				|| (this.rangedBehavior instanceof CBehaviorAttackMove);
+				|| (this.rangedBehavior instanceof CBehaviorAttackMove)
+				|| ((this.rangedBehavior instanceof CBehaviorMoveThroughWayGate)
+						&& ((CBehaviorMoveThroughWayGate) this.rangedBehavior).walksUpToGate());
 		// A cast on a unit that cannot be reached ends where the way ends (1.29: a tick or two after the unit stops),
 		// so such a way is judged like a plain move's: one more search, and no nearer than before ends the order.
 		if (!plainMove && !isSpellOnUnit() && !isSpellAtPoint()) {

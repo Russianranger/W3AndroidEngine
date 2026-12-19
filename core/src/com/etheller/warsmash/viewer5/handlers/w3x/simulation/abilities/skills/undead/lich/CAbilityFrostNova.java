@@ -60,8 +60,9 @@ public class CAbilityFrostNova extends CAbilityTargetSpellBase {
 				CWeaponSoundTypeJass.WHOKNOWS.name(), this.targetDamage);
 		final CPlayer casterPlayer = simulation.getPlayer(caster.getPlayerIndex());
 		// A target that is a passive ally of the caster (allowed through "neutral") takes the nova with everything around
-		// it; around an enemy target the passive allies are spared.
-		final boolean alliesHit = targetUnit.isUnitAlly(casterPlayer);
+		// it; around an enemy target, or a unit of the caster's own (a dummy ordering it on itself), the allies are spared.
+		final boolean alliesHit = targetUnit.isUnitAlly(casterPlayer)
+				&& (targetUnit.getPlayerIndex() != caster.getPlayerIndex());
 		simulation.getWorldCollision().enumUnitsInRange(targetUnit.getX(), targetUnit.getY(), this.areaOfEffect,
 				(enumUnit) -> {
 					if ((alliesHit || !enumUnit.isUnitAlly(casterPlayer))

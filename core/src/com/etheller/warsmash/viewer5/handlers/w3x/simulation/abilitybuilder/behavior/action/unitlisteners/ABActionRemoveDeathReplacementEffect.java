@@ -17,7 +17,11 @@ public class ABActionRemoveDeathReplacementEffect implements ABAction {
 	private ABDeathReplacementCallback listener;
 
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore, final int castId) {
-		target.callback(game, caster, localStore, castId).removeDeathReplacementEffect(
+		final var theTarget = target.callback(game, caster, localStore, castId);
+		if (theTarget == null) {
+			return;
+		}
+		theTarget.removeDeathReplacementEffect(
 				priority.callback(game, caster, localStore, castId), listener.callback(game, caster, localStore, castId));
 	}
 }

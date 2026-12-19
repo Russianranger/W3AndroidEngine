@@ -12,7 +12,8 @@ public class ABCallbackGetUnitHandleAsInteger extends ABIntegerCallback {
 	
 	@Override
 	public Integer callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return unit.callback(game, caster, localStore, castId).getHandleId();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? 0 : source.getHandleId();
 	}
 
 }

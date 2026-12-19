@@ -191,6 +191,11 @@ public interface RenderWidget {
 			if (!this.animationQueue.isEmpty()) {
 				playQueued(this.animationQueue.poll());
 			}
+			else if ((this.currentAnimation == null) && (this.currentSequenceIndex == -1)) {
+				// Nothing was asked for yet: the tags alone would take any sequence that has them, a portrait one
+				// among them, which shows the model's portrait backdrop in the world.
+				playAnimation(true, PrimaryTag.STAND, SequenceUtils.EMPTY, 1.0f, true);
+			}
 			else {
 				playAnimation(true, this.currentAnimation, this.currentAnimationSecondaryTags, this.currentSpeedRatio,
 						this.currentlyAllowingRarityVariations);

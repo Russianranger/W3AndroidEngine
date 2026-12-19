@@ -80,9 +80,8 @@ final class MeleeUIMinimapPanel {
 
 	private final Vector3 minimapCornerTemp = new Vector3();
 
-	private final Map<Integer, float[]> lastAttackAlerts = new HashMap<>();
+	private final Map<Integer, Float> lastAttackAlertTimes = new HashMap<>();
 	private float attackNotifyDelay = -1;
-	private float attackNotifyRange;
 
 	// Measured on 1.29: the ring spans about a sixth of the minimap's width.
 	private static final float MINIMAP_PING_SCALE = 1f;
@@ -97,6 +96,9 @@ final class MeleeUIMinimapPanel {
 	// Measured on 1.29: the signal is gone about 5 s after the click, its death included.
 	private static final float MINIMAP_SIGNAL_SECONDS = 4.6f;
 	private static final float ATTACK_PING_SECONDS = 4.6f;
+	// Measured on 1.29: with AttackNotifyDelay 30 the next alert of a player comes 13.7 to 13.9 s after the last, at any
+	// distance from it (a unit 800 away is alerted for after 14 s and not after 10, one 4800 away the same).
+	private static final float ATTACK_NOTIFY_DELAY_SCALE = 0.4583f;
 	private static final long CREEP_CAMPS_REFRESH_MILLIS = 1000;
 
 	final MeleeUI ui;
@@ -621,7 +623,7 @@ final class MeleeUIMinimapPanel {
 	 * player sharing control with it) or a unit of an allied human player out of view, a sound by the local race (town
 	 * or unit), a red minimap ping and Space jumping there; for the human ally also a message naming it. Allied
 	 * computer and campaign players without shared control raise no alert at all. Not again for the same player within
-	 * AttackNotifyDelay seconds and AttackNotifyRange of its last alert, and then Space keeps the last alert's place too.
+	 * the alert delay of its last alert of the kind (building or unit), wherever that happened, and then Space keeps the last alert's place too.
 	 */
 	public void unitAttacked(final CUnit unit, final CUnit attacker) {
 		final PresentationClock clock = this.ui.war3MapViewer.getPresentation();
@@ -723,16 +725,12 @@ final class MeleeUIMinimapPanel {
 			readAttackNotifySettings();
 		}
 		final float now = tick * WarsmashConstants.SIMULATION_STEP_TIME;
-		final float[] last = this.lastAttackAlerts.get(owner);
-		if (last != null) {
-			final float dx = x - last[1];
-			final float dy = y - last[2];
-			if (((now - last[0]) < this.attackNotifyDelay)
-					&& (((dx * dx) + (dy * dy)) <= (this.attackNotifyRange * this.attackNotifyRange))) {
-				return;
-			}
+		final int timer = (owner << 1) | (town ? 1 : 0);
+		final Float last = this.lastAttackAlertTimes.get(timer);
+		if ((last != null) && ((now - last) < this.attackNotifyDelay)) {
+			return;
 		}
-		this.lastAttackAlerts.put(owner, new float[] { now, x, y });
+		this.lastAttackAlertTimes.put(timer, now);
 		final String soundKey;
 		if (own) {
 			soundKey = town ? "TownAttackSound" : "UnderAttackSound";
@@ -767,8 +765,7 @@ final class MeleeUIMinimapPanel {
 
 	private void readAttackNotifySettings() {
 		final CGameplayConstants constants = this.ui.war3MapViewer.simulation.getGameplayConstants();
-		this.attackNotifyDelay = constants.getAttackNotifyDelay();
-		this.attackNotifyRange = constants.getAttackNotifyRange();
+		this.attackNotifyDelay = constants.getAttackNotifyDelay() * ATTACK_NOTIFY_DELAY_SCALE;
 	}
 
 	private int[] pingColor() {

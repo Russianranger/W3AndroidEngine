@@ -20,10 +20,16 @@ public class ABActionSortableListRemove implements ABAction {
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
 		final List<?> l = this.list.callback(game, caster, localStore, castId);
+		if (l == null) {
+			return;
+		}
 		if (object != null) {
 			l.remove(object.callback(game, caster, localStore, castId));
 		} else {
-			l.remove(index.callback(game, caster, localStore, castId).intValue());
+			final Integer at = index.callback(game, caster, localStore, castId);
+			if ((at != null) && (at >= 0) && (at < l.size())) {
+				l.remove(at.intValue());
+			}
 		}
 	}
 }

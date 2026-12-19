@@ -7,7 +7,10 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.CAbilityUnitOrPointTargetSpellBase;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTarget;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.combat.CTargetType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.AbilityTargetCheckReceiver;
+
+import java.util.EnumSet;
 
 /** Channel that targets a unit or a point. */
 public class CAbilityChannelUnitOrPointTarget extends CAbilityUnitOrPointTargetSpellBase implements ChannelAbility {
@@ -27,6 +30,13 @@ public class CAbilityChannelUnitOrPointTarget extends CAbilityUnitOrPointTargetS
 	@Override
 	public boolean hasCastBackswing() {
 		return false;
+	}
+
+	// Measured on 1.29: a unit order to a unit-or-point Channel ability is taken whatever the ability's Targets Allowed
+	// name (allies only, enemies only, structures only), and the cast goes on with that target.
+	@Override
+	public EnumSet<CTargetType> getTargetsAllowed() {
+		return EnumSet.noneOf(CTargetType.class);
 	}
 
 	@Override

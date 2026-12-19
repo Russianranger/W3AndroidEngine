@@ -75,6 +75,7 @@ final class CUnitTypes {
 		game.getUnitData().unapplyPlayerUpgradesToUnit(game, self.playerIndex, self.unitType, self);
 		self.typeId = typeId;
 		player.addTechtreeUnlocked(game, self.typeId);
+		final float lifeBefore = self.life;
 		final float lifeRatio = self.stats.maximumLife == 0 ? 1 : self.life / self.stats.maximumLife;
 		final float manaRatio = self.stats.maximumMana == 0 ? Float.NaN : self.stats.mana / self.stats.maximumMana;
 		final CUnitType previousUnitType = self.getUnitType();
@@ -171,7 +172,12 @@ final class CUnitTypes {
 				self.stats.mana = manaRatio * self.stats.maximumMana;
 			}
 		} else {
-			self.life += self.unitType.getMaxLife() - previousUnitType.getMaxLife();
+			// The maximum was already re-derived above, which clamped the life to it; the shift is taken from the life
+			// the unit had, and a living unit is never left at or under 0 without dying.
+			if (lifeBefore > 0) {
+				self.life = Math.max(Math.min(lifeBefore + self.unitType.getMaxLife() - previousUnitType.getMaxLife(),
+						self.stats.maximumLife), Math.min(1f, self.stats.maximumLife));
+			}
 			if (Float.isNaN(manaRatio)) {
 				self.stats.mana = self.unitType.getManaInitial();
 			} else {

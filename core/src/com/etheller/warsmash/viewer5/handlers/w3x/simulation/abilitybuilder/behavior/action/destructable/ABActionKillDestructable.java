@@ -14,7 +14,10 @@ public class ABActionKillDestructable implements ABAction {
 	@Override
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
-		dest.callback(game, caster, localStore, castId).setLife(game, 0);
+		final var theDestructable = dest.callback(game, caster, localStore, castId);
+		if (theDestructable != null) {
+			theDestructable.setLife(game, 0);
+		}
 	}
 
 }

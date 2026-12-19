@@ -2,8 +2,8 @@
  * Strings of the engine's own interface that the game's string lists do not have.
  */
 StringList {
-    SAVE_ERROR_OTHER_VERSION        "|CFFFF0000This game was saved by another version of the game and cannot be loaded.",
-    SAVE_ERROR_OTHER_VERSION_ESES   "|CFFFF0000Esta partida se guardó con otra versión del juego y no se puede cargar.",
+    SAVE_ERROR_OTHER_VERSION        "|CFFFF0000This game was saved by another version. Saves from older versions cannot be loaded.",
+    SAVE_ERROR_OTHER_VERSION_ESES   "|CFFFF0000Esta partida se guardó con otra versión. Las partidas de versiones anteriores no se pueden cargar.",
     SAVE_ERROR_OTHER_SCRIPTS        "|CFFFF0000This game was saved in game scripts that have changed since, and cannot be loaded.",
     SAVE_ERROR_OTHER_SCRIPTS_ESES   "|CFFFF0000Esta partida se guardó con scripts del juego que han cambiado desde entonces y no se puede cargar.",
 

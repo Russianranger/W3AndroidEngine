@@ -105,6 +105,10 @@ final class MeleeUIInfoPanel {
 	private MultiSelectionIconListener cargoClickListener;
 	private float frontQueueIconWidth;
 	private float selectedUnitIconScale = 1.0f;
+	private static final float PORTRAIT_WAIT_LIMIT = 0.3f;
+	private RenderUnit portraitAwaited;
+	private UnitSound portraitAwaitedTalk;
+	private float portraitWaited;
 	private int shownActiveUnit;
 	private int shownLayoutVersion = -1;
 	private ClickablePortrait clickablePortrait;
@@ -608,7 +612,50 @@ final class MeleeUIInfoPanel {
 		}
 	}
 
+	/**
+	 * With the simulation thread on, the frame the panel draws from follows a selection a step later; the portrait
+	 * waits for it, so the picture and the name, life and buttons beside it never show two different units.
+	 */
+	void waitPortraitForFrame(final RenderUnit unit) {
+		this.portraitAwaited = unit;
+		this.portraitAwaitedTalk = null;
+		this.portraitWaited = 0;
+	}
+
+	void dropPortraitWait() {
+		this.portraitAwaited = null;
+		this.portraitAwaitedTalk = null;
+	}
+
+	/** The panel shows the awaited unit now (or the wait ran out): the portrait follows. */
+	private void showAwaitedPortrait() {
+		final RenderUnit unit = this.portraitAwaited;
+		final UnitSound talk = this.portraitAwaitedTalk;
+		dropPortraitWait();
+		if ((unit != null) && (unit == this.ui.selectedUnit)) {
+			this.ui.portrait.setSelectedUnit(unit);
+			if (talk != null) {
+				portraitTalk(talk);
+			}
+		}
+	}
+
+	/** Every frame: a portrait that waited longer than a frame state takes should never be held back. */
+	void updatePortraitWait(final float deltaTime) {
+		if (this.portraitAwaited == null) {
+			return;
+		}
+		this.portraitWaited += deltaTime;
+		if (this.portraitWaited > PORTRAIT_WAIT_LIMIT) {
+			showAwaitedPortrait();
+		}
+	}
+
 	public void portraitTalk(final UnitSound us) {
+		if (this.portraitAwaited != null) {
+			this.portraitAwaitedTalk = us;
+			return;
+		}
 		final boolean spoken = !this.ui.portrait.isFaceLocked();
 		this.ui.portrait.talk(us, 0);
 		if (spoken && (us != null)) {
@@ -904,6 +951,9 @@ final class MeleeUIInfoPanel {
 		}
 		this.shownActiveUnit = state.activeUnit;
 		this.shownLayoutVersion = state.commandCard.layoutVersion;
+		if (this.portraitAwaited == unit) {
+			showAwaitedPortrait();
+		}
 		final CUnit simulationUnit = unit.getSimulationUnit();
 		final float lifeRatioRemaining = d.hp / d.maxHp;
 		this.ui.rootFrame.setText(this.ui.unitLifeText,

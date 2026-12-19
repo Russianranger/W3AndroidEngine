@@ -33,7 +33,11 @@ public class ABActionAbilityAttemptToApplyEffect implements ABSingleAction {
 		}
 		int theOrderingPlayerIndex;
 		if (orderingPlayer != null) {
-			theOrderingPlayerIndex = orderingPlayer.callback(game, theCaster, localStore, castId).getId();
+			final var ordering = orderingPlayer.callback(game, theCaster, localStore, castId);
+			if (ordering == null) {
+				return;
+			}
+			theOrderingPlayerIndex = ordering.getId();
 		} else {
 			theOrderingPlayerIndex = theCaster.getPlayerIndex();
 		}

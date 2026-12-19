@@ -18,8 +18,10 @@ public class ABActionStartTimer implements ABSingleAction {
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
 		final CTimer t = this.timer.callback(game, caster, localStore, castId);
-		t.start(game);
-		localStore.put(ABLocalStoreKeys.LASTSTARTEDTIMER, t);
+		if (t != null) {
+			t.start(game);
+			localStore.put(ABLocalStoreKeys.LASTSTARTEDTIMER, t);
+		}
 	}
 
 	@Override

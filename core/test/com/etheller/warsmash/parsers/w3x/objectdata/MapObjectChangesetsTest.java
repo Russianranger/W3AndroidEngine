@@ -1,5 +1,6 @@
 package com.etheller.warsmash.parsers.w3x.objectdata;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.etheller.warsmash.datasources.FolderDataSource;
 import com.etheller.warsmash.units.StandardObjectData.WarcraftData;
+import com.etheller.warsmash.units.custom.Change;
+import com.etheller.warsmash.util.War3ID;
 
 /** The object editor files of a map, also when a map protector left a table that does not read. */
 class MapObjectChangesetsTest {
@@ -43,5 +46,37 @@ class MapObjectChangesetsTest {
 	void unreadableUnitTableStopsTheLoad(@TempDir final Path folder) throws IOException {
 		Files.write(folder.resolve("war3map.w3u"), scrambledTable());
 		assertThrows(IOException.class, () -> read(folder));
+	}
+
+	/** A unit table that changes the model of a standard unit, as the object editor writes it. */
+	private static byte[] modelOf(final String unitId, final String model) {
+		final ByteBuffer buffer = ByteBuffer.allocate(128).order(ByteOrder.LITTLE_ENDIAN);
+		buffer.putInt(1).putInt(1);
+		buffer.put(unitId.getBytes(StandardCharsets.US_ASCII)).putInt(0);
+		buffer.putInt(1);
+		buffer.put("umdl".getBytes(StandardCharsets.US_ASCII)).putInt(3);
+		buffer.put(model.getBytes(StandardCharsets.US_ASCII)).put((byte) 0);
+		buffer.putInt(0);
+		buffer.putInt(0);
+		return java.util.Arrays.copyOf(buffer.array(), buffer.position());
+	}
+
+	private static String modelChange(final MapObjectChangesets changesets, final String unitId) {
+		final Change change = changesets.units.getOriginal().get(War3ID.fromString(unitId)).getChanges()
+				.get(War3ID.fromString("umdl")).get(0);
+		return change.getStrval();
+	}
+
+	@Test
+	void campaignSkinTableCarriesTheModelsOfTheCampaign(@TempDir final Path folder) throws IOException {
+		Files.write(folder.resolve("war3campaignSkin.w3u"), modelOf("hfoo", "war3campImported\\Footman.mdl"));
+		assertEquals("war3campImported\\Footman.mdl", modelChange(read(folder), "hfoo"));
+	}
+
+	@Test
+	void artOfTheMapIsOverTheArtOfItsCampaign(@TempDir final Path folder) throws IOException {
+		Files.write(folder.resolve("war3campaignSkin.w3u"), modelOf("hfoo", "war3campImported\\Campaign.mdl"));
+		Files.write(folder.resolve("war3mapSkin.w3u"), modelOf("hfoo", "war3mapImported\\Mission.mdl"));
+		assertEquals("war3mapImported\\Mission.mdl", modelChange(read(folder), "hfoo"));
 	}
 }

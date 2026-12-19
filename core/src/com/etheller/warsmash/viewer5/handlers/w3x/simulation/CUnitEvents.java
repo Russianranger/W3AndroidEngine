@@ -105,7 +105,18 @@ final class CUnitEvents {
 		if (eventId == JassGameEventsWar3.EVENT_UNIT_SPELL_EFFECT) {
 			game.spellEffectEvent(self, ability);
 		}
-		dispatchSpellEvents(self, game, eventId, ability, target);
+		final CAbility previousEffectAbility = self.getSpellEffectAbility();
+		if (eventId == JassGameEventsWar3.EVENT_UNIT_SPELL_EFFECT) {
+			self.setSpellEffectAbility(ability);
+		}
+		try {
+			dispatchSpellEvents(self, game, eventId, ability, target);
+		}
+		finally {
+			if (eventId == JassGameEventsWar3.EVENT_UNIT_SPELL_EFFECT) {
+				self.setSpellEffectAbility(previousEffectAbility);
+			}
+		}
 		// Measured on 1.29: the damaged event a spell raises on the unit it takes effect on comes after the triggers of
 		// the spell effect event.
 		if (eventId == JassGameEventsWar3.EVENT_UNIT_SPELL_EFFECT) {

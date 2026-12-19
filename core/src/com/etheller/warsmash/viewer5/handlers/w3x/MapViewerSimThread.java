@@ -538,6 +538,13 @@ final class MapViewerSimThread {
 	void attachAnimationListener(final CUnit unit, final UnitAnimationListenerImpl real) {
 		final int handle = unit.getHandleId();
 		if (unit.getUnitAnimationListener() instanceof BufferedAnimationListener) {
+			if (this.units.get(handle) == unit) {
+				// The unit changed its type (upgrade, morph, skin) and got a new peer: the animations go to the new
+				// model from now on, starting from its type's tags as without the thread.
+				this.listeners.put(handle, real);
+				this.unseeded.add(handle);
+				return;
+			}
 			// Handles are given out again once a unit is gone, and a peer is built before the events of the unit
 			// that held the handle before are played, so the handle names this unit only from its create event on.
 			this.madeAhead.put(unit, real);

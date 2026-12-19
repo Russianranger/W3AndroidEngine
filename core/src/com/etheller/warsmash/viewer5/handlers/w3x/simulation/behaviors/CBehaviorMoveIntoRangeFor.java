@@ -7,6 +7,8 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CWidget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbilityRanged;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.cargohold.CAbilityLoad;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.neutral.CAbilityWayGate;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTargetStillAliveVisitor;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTargetVisitor;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.COrder;
@@ -57,6 +59,13 @@ public class CBehaviorMoveIntoRangeFor extends CAbstractRangedBehavior {
 		if (targetUnit != null) {
 			final CAbilityRanged partnerAbility = this.pairAbilityLocator.getPartnerAbility(simulation, this.unit,
 					targetUnit, false, false);
+			if (partnerAbility instanceof CAbilityWayGate) {
+				final CAbilityWayGate wayGate = (CAbilityWayGate) partnerAbility;
+				if (wayGate.isDestinationBlockedFor(simulation, this.unit)) {
+					return this.unit.getMoveBehavior().reset(OrderIds.move,
+							new AbilityPointTarget(wayGate.getDestination().x, wayGate.getDestination().y));
+				}
+			}
 			if (partnerAbility != null) {
 				final COrder currentOrder = targetUnit.getCurrentOrder();
 				final boolean queue = (currentOrder != null) && (currentOrder.getOrderId() == OrderIds.smart);

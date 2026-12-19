@@ -43,7 +43,8 @@ public class ABConditionIsDestructableValidTarget extends ABCondition {
 			theCaster = caster.callback(game, casterUnit, localStore, castId);
 		}
 
-		return target.callback(game, casterUnit, localStore, castId).canBeTargetedBy(game, theCaster, targetsAllowed);
+		final var theTarget = target.callback(game, casterUnit, localStore, castId);
+		return (theTarget != null) && (theCaster != null) && theTarget.canBeTargetedBy(game, theCaster, targetsAllowed);
 	}
 
 }

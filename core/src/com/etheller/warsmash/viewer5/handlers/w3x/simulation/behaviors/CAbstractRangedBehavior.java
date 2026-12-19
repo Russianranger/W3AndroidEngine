@@ -197,7 +197,7 @@ public abstract class CAbstractRangedBehavior implements CRangedBehavior {
 			if (this.castTurnDone == null) {
 				this.castTurnDone = new CExactExpiry();
 			}
-			this.castTurnDone.startRemaining(simulation, (nextUnitTick(now) + (turnTicks * UNIT_TICK)) - now);
+			this.castTurnDone.startRemaining(simulation, (nextUnitTick(simulation, now) + (turnTicks * UNIT_TICK)) - now);
 		}
 		turnTowards(goalAngle, delta, CBehaviorMove.getTurnStep(this.unit));
 		if ((this.castTurnDone != null) && !this.castTurnDone.check(simulation, this::castTurnDoneInStep)) {
@@ -291,8 +291,8 @@ public abstract class CAbstractRangedBehavior implements CRangedBehavior {
 	 * The first unit tick after the given game time. The ticks count from the start of the map script, which is game
 	 * time 0.
 	 */
-	protected static double nextUnitTick(final double time) {
-		return (StrictMath.floor((time / UNIT_TICK) + TIME_EPSILON) + 1) * UNIT_TICK;
+	protected static double nextUnitTick(final CSimulation simulation, final double time) {
+		return simulation.getUnitClock().nextTickAfter(time);
 	}
 
 	/** True for casts, which turn and start as {@link #updateCastTurn} measures. */

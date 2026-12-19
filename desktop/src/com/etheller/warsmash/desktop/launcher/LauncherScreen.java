@@ -724,6 +724,12 @@ public final class LauncherScreen implements Screen, InputProcessor {
 	 */
 	private String scene(final int layer, final String scene, final String skinField, final String fallbackField,
 			final FogSettings fog, final int fogVersion) {
+		return scene(layer, scene, skinField, fallbackField, fog, fogVersion, null);
+	}
+
+	/** @param campaign the custom campaign whose files hold the scene's model, or null for a model of the game data */
+	private String scene(final int layer, final String scene, final String skinField, final String fallbackField,
+			final FogSettings fog, final int fogVersion, final File campaign) {
 		final LauncherBoard b = this.board;
 		final String name = SkinArt.sceneName(scene, this.art.reforged);
 		if (hasRecording(name)) {
@@ -745,7 +751,7 @@ public final class LauncherScreen implements Screen, InputProcessor {
 		closeRecording(layer);
 		// The live scene is placed as its recording would be.
 		return liveScene(layer, skinField, fallbackField, fog, fogVersion,
-				ScenePlacement.onBoard(name, b, CampaignChoice.RECORDING_ASPECT));
+				ScenePlacement.onBoard(name, b, CampaignChoice.RECORDING_ASPECT), campaign);
 	}
 
 	private static String recordingPath(final String name) {
@@ -781,7 +787,7 @@ public final class LauncherScreen implements Screen, InputProcessor {
 
 	/** The live 3D scene of a skin field, for game data without the recordings. */
 	private String liveScene(final int layer, final String skinField, final String fallbackField, final FogSettings fog,
-			final int fogVersion, final ScenePlacement placed) {
+			final int fogVersion, final ScenePlacement placed, final File campaign) {
 		final LauncherBoard b = this.board;
 		final float s = b.scale;
 		final float screenH = Gdx.graphics.getHeight();
@@ -789,11 +795,11 @@ public final class LauncherScreen implements Screen, InputProcessor {
 		final Rectangle viewport = new Rectangle(placed.x * s, screenH - ((placed.y + placed.h) * s), placed.w * s,
 				placed.h * s);
 		final String key = skinField + "|" + fallbackField + "|" + fogVersion + "|" + (fog == null ? "" : fog.hashCode())
-				+ "|" + viewport + "|" + clip;
+				+ "|" + viewport + "|" + clip + "|" + campaign;
 		if (!key.equals(this.sceneKeys[layer]) && (this.renderer != null)) {
 			this.sceneKeys[layer] = key;
 			this.shownScenes[layer] = new GlueBackdropRenderer.Request(++this.sceneRequests, skinField, fallbackField,
-					fog, fogVersion, viewport, clip);
+					fog, fogVersion, viewport, clip).inCampaign(campaign);
 			this.renderer.show(layer, this.shownScenes[layer]);
 		}
 		return key;
@@ -1270,7 +1276,7 @@ public final class LauncherScreen implements Screen, InputProcessor {
 			final String background = look != null ? look.getData().getBackground() : "TutorialBackdrop";
 			scenes[0] = scene(0, look != null ? CampaignChoice.campaignScene(look) : "roc_prologue",
 					backdrop(background), background, look != null ? look.getData().getBackgroundFogSettings() : null,
-					0);
+					0, (look != null) && look.hasOwnBackground() && (entry != null) ? entry.getCustomFile() : null);
 		}
 		g.gradient(b.width * 0.4f, 0, b.width * 0.6f, b.height, 0x00000000, 0xC7000000, false);
 		if ((this.page == Page.MISSIONS) && (entry != null) && CampaignResult.goesStraightOn(this.campaignResult)) {
@@ -5548,6 +5554,10 @@ public final class LauncherScreen implements Screen, InputProcessor {
 		}
 		if (next != Page.MAPS) {
 			this.mapsPage.closed();
+		}
+		if ((next == Page.LOAD) && (this.page != Page.LOAD)) {
+			// A save made or copied in since the list was read is shown; the old list stays until the new one is read.
+			this.catalog.saves(found -> this.saveList = found);
 		}
 		this.gui.closeMenu();
 		this.gui.focus = null;

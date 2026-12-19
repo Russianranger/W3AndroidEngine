@@ -13,7 +13,8 @@ public class ABCallbackGetUnitFacing extends ABFloatCallback {
 
 	@Override
 	public Float callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return this.unit.callback(game, caster, localStore, castId).getFacing();
+		final var source = this.unit.callback(game, caster, localStore, castId);
+		return source == null ? 0f : source.getFacing();
 	}
 
 	@Override

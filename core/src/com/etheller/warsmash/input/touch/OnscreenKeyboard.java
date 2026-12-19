@@ -7,6 +7,7 @@ package com.etheller.warsmash.input.touch;
 public final class OnscreenKeyboard {
 	private static volatile int coveredHeightPixels;
 	private static volatile boolean physicalKeyboard;
+	private static volatile boolean textFieldFocused;
 
 	private OnscreenKeyboard() {
 	}
@@ -19,6 +20,15 @@ public final class OnscreenKeyboard {
 	/** Set by the platform while a physical keyboard is connected: text boxes then need no on-screen keyboard. */
 	public static void setPhysicalKeyboard(final boolean present) {
 		physicalKeyboard = present;
+	}
+
+	/** Set by a text box while it has the keyboard focus: a keyboard that goes away with none focused is closed. */
+	public static void setTextFieldFocused(final boolean focused) {
+		textFieldFocused = focused;
+	}
+
+	public static boolean isTextFieldFocused() {
+		return textFieldFocused;
 	}
 
 	public static boolean isPhysicalKeyboard() {

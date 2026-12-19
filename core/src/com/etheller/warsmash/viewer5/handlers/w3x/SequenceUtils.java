@@ -61,13 +61,22 @@ public class SequenceUtils {
 		return filtered;
 	}
 
+	/**
+	 * Whether the sequence is one of the given kind; with no kind given any sequence is, but a portrait one, which
+	 * only the portrait plays: in the world it shows the backdrop plane of the model's portrait camera.
+	 */
+	private static boolean hasPrimaryTag(final Sequence sequence, final PrimaryTag type) {
+		return (type == null) ? !sequence.getPrimaryTags().contains(PrimaryTag.PORTRAIT)
+				: sequence.getPrimaryTags().contains(type);
+	}
+
 	private static List<IndexedSequence> filterSequences(final PrimaryTag type, final EnumSet<SecondaryTag> tags,
 			final List<Sequence> sequences) {
 		final List<IndexedSequence> filtered = new ArrayList<>();
 
 		for (int i = 0, l = sequences.size(); i < l; i++) {
 			final Sequence sequence = sequences.get(i);
-			if ((sequence.getPrimaryTags().contains(type) || (type == null))
+			if (hasPrimaryTag(sequence, type)
 					&& (sequence.getSecondaryTags().containsAll(tags)
 							&& tags.containsAll(sequence.getSecondaryTags()))) {
 				filtered.add(new IndexedSequence(sequence, i));
@@ -148,7 +157,7 @@ public class SequenceUtils {
 			int fallbackTagsMatchCount = 0;
 			for (int i = 0, l = sequences.size(); i < l; i++) {
 				final Sequence sequence = sequences.get(i);
-				if (sequence.getPrimaryTags().contains(type) || (type == null)) {
+				if (hasPrimaryTag(sequence, type)) {
 					final int matchCount = matchRank(tags, sequence.getSecondaryTags());
 					if ((matchCount > fallbackTagsMatchCount)
 							|| ((matchCount > 0) && (matchCount == fallbackTagsMatchCount)
@@ -164,7 +173,7 @@ public class SequenceUtils {
 				}
 				for (int i = 0, l = sequences.size(); i < l; i++) {
 					final Sequence sequence = sequences.get(i);
-					if (sequence.getPrimaryTags().contains(type) || (type == null)) {
+					if (hasPrimaryTag(sequence, type)) {
 						if ((fallbackTags == null) || (sequence.getSecondaryTags().size() < fallbackTags.size())
 								|| ((sequence.getSecondaryTags().size() == fallbackTags.size())
 										&& (SecondaryTagSequenceComparator.getTagsOrdinal(sequence.getSecondaryTags(),

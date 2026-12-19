@@ -48,6 +48,17 @@ public class CTimerFacing extends CTimer {
 		setRepeats(true);
 	}
 
+	/** A script timer counted like the others: its steps meet the script's own timers where the original game does. */
+	@Override
+	protected boolean isExactTiming() {
+		return true;
+	}
+
+	@Override
+	protected boolean firesBeforeScriptTimersDueTogether() {
+		return true;
+	}
+
 	@Override
 	public void onFire(final CSimulation simulation) {
 		if (this.unit.isDead() || (this.unit.getFacing() != this.lastFacing)

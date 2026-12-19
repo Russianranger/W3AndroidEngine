@@ -12,7 +12,8 @@ public class ABCallbackGetUnitLocationX extends ABFloatCallback {
 	
 	@Override
 	public Float callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return unit.callback(game, caster, localStore, castId).getX();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? 0f : source.getX();
 	}
 
 }

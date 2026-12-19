@@ -116,6 +116,11 @@ public abstract class CTimer implements SavedAddedFields {
 		return false;
 	}
 
+	/** Whether a resumed periodic timer comes once more after a full period (1.29: not one that has no callback). */
+	protected boolean firesAgainAfterResume() {
+		return true;
+	}
+
 	/** A script timer: a long wait is counted in parts of {@link #SCRIPT_TIMER_PART}, which round on their own. */
 	protected boolean waitsInParts() {
 		return false;
@@ -153,16 +158,26 @@ public abstract class CTimer implements SavedAddedFields {
 
 	/** One-shot expiry at the given game time, which may lie inside a step. */
 	public void startAt(final CSimulation simulation, final double time) {
+		startAt(simulation, time, 0);
+	}
+
+	/** As above, ordered among timers due at the same time by a start order taken earlier (0: by this start). */
+	public void startAt(final CSimulation simulation, final double time, final long startSequence) {
 		this.repeats = false;
 		this.resumedFiresLeft = 0;
 		final double now = now(simulation);
-		this.sequence = simulation.nextTimerSequence();
+		this.sequence = (startSequence > 0) ? startSequence : simulation.nextTimerSequence();
 		scheduleUntil(simulation, now, (float) Math.max(0, time - now), Math.max(now, time));
+	}
+
+	/** A timer of the engine's own turns (not one a script started) goes before script timers due at the same time. */
+	protected boolean firesBeforeScriptTimersDueTogether() {
+		return false;
 	}
 
 	public void start(final CSimulation simulation) {
 		this.resumedFiresLeft = 0;
-		this.sequence = simulation.nextTimerSequence();
+		this.sequence = firesBeforeScriptTimersDueTogether() ? 0 : simulation.nextTimerSequence();
 		schedule(simulation, now(simulation), this.timeoutTime);
 	}
 
@@ -299,7 +314,7 @@ public abstract class CTimer implements SavedAddedFields {
 		}
 		// 1.29: a resumed periodic timer fires after what was left, once more after a full period, then stops and
 		// reads as paused again.
-		this.resumedFiresLeft = this.repeats ? 2 : 1;
+		this.resumedFiresLeft = (this.repeats && firesAgainAfterResume()) ? 2 : 1;
 		this.sequence = simulation.nextTimerSequence();
 		schedule(simulation, now(simulation), this.pausedRemaining);
 	}

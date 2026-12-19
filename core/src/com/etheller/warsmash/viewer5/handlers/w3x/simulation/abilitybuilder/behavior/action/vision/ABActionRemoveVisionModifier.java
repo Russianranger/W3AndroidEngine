@@ -15,7 +15,11 @@ public class ABActionRemoveVisionModifier implements ABAction {
 
 	@Override
 	public void runAction(CSimulation game, CUnit caster, Map<String, Object> localStore, int castId) {
-		player.callback(game, caster, localStore, castId).removeFogModifer(game, modifier.callback(game, caster, localStore, castId));
+		final var thePlayer = player.callback(game, caster, localStore, castId);
+		final var theModifier = modifier.callback(game, caster, localStore, castId);
+		if ((thePlayer != null) && (theModifier != null)) {
+			thePlayer.removeFogModifer(game, theModifier);
+		}
 	}
 
 }

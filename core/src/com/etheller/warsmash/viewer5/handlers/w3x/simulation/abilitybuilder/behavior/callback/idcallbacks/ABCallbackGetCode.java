@@ -18,7 +18,8 @@ public class ABCallbackGetCode extends ABIDCallback {
 	public War3ID callback(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
 		if (ability != null) {
-			return ability.callback(game, caster, localStore, castId).getCode();
+			final var source = ability.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getCode();
 		}
 		return (War3ID) localStore.get(ABLocalStoreKeys.CODE);
 	}

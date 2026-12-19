@@ -37,13 +37,21 @@ final class CUnitVisibility {
 	static boolean canBeTargetedBy(final CUnit self, final CSimulation simulation, final CUnit source, final boolean targeted,
 			final Set<CTargetType> targetsAllowed, final AbilityTargetCheckReceiver<CWidget> receiver,
 			final boolean throughFog) {
-		// Measured: "friend" alone does not name the caster (Lightning Shield: "friend,enemy,neutral"); "self" does,
-		// and "ally" and "player" cover it.
+		// Measured: "friend" alone does not name the caster (Lightning Shield: "friend,enemy,neutral", DotA's "allies,friend");
+		// "self" does, and "player" covers it ("ally" does not).
 		final boolean friendWithoutSelf = targetsAllowed.contains(CTargetType.FRIEND)
-				&& !targetsAllowed.contains(CTargetType.ALLIES) && !targetsAllowed.contains(CTargetType.PLAYERUNITS);
+				&& !targetsAllowed.contains(CTargetType.PLAYERUNITS);
 		if ((self == source) && !targetsAllowed.contains(CTargetType.SELF)
 				&& (targetsAllowed.contains(CTargetType.NOTSELF) || friendWithoutSelf)) {
 			receiver.targetCheckFailed(CommandStringErrorKeys.UNABLE_TO_TARGET_SELF);
+			return false;
+		}
+		// Measured: a set that names the caster and no alliance flag ("self", "self,ground,air,organic") reaches the caster only,
+		// as in the auras of DotA's passives; every other unit fails it.
+		if ((self != source) && targetsAllowed.contains(CTargetType.SELF) && !targetsAllowed.contains(CTargetType.FRIEND)
+				&& !targetsAllowed.contains(CTargetType.ALLIES) && !targetsAllowed.contains(CTargetType.PLAYERUNITS)
+				&& !targetsAllowed.contains(CTargetType.ENEMIES) && !targetsAllowed.contains(CTargetType.NEUTRAL)) {
+			receiver.targetCheckFailed(CommandStringErrorKeys.UNABLE_TO_TARGET_THIS_UNIT);
 			return false;
 		}
 		// "player" alone means own units only; with "ally", "neutral" or "enemy" (Mass Teleport) it is one of the
@@ -84,17 +92,22 @@ final class CUnitVisibility {
 				&& !targetsAllowed.contains(CTargetType.STRUCTURE) && !targetsAllowed.contains(CTargetType.AIR))) {
 			final int sourcePlayerIndex = source.getPlayerIndex();
 			final CPlayer sourcePlayer = simulation.getPlayer(sourcePlayerIndex);
-			// "ally" and "player" name friendly targets too; the flags are alternatives, as in "friend".
+			// "player" names friendly targets too; the flags are alternatives, as in "friend". Measured on 1.29: "allies"
+			// names only the units of the other players that share spells with the caster; the caster's own units and the
+			// enemies are left to the other flags, and a set naming nothing else refuses them.
+			final boolean friendNamed = targetsAllowed.contains(CTargetType.FRIEND)
+					|| targetsAllowed.contains(CTargetType.PLAYERUNITS) || targetsAllowed.contains(CTargetType.ALLIES);
 			final boolean friendAllowed = targetsAllowed.contains(CTargetType.FRIEND)
-					|| targetsAllowed.contains(CTargetType.ALLIES) || targetsAllowed.contains(CTargetType.PLAYERUNITS);
+					|| targetsAllowed.contains(CTargetType.PLAYERUNITS)
+					|| (targetsAllowed.contains(CTargetType.ALLIES) && (self.getPlayerIndex() != sourcePlayerIndex));
 			if (!targetsAllowed.contains(CTargetType.ENEMIES)
 					|| !sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.PASSIVE)
 					|| (friendAllowed
 							&& sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.SHARED_SPELLS))
 					|| (targetsAllowed.contains(CTargetType.NEUTRAL)
 							&& !sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.SHARED_SPELLS))) {
-				if (!friendAllowed
-						|| sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.SHARED_SPELLS)
+				if (!friendNamed
+						|| (friendAllowed && sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.SHARED_SPELLS))
 						|| (targetsAllowed.contains(CTargetType.ENEMIES)
 								&& !sourcePlayer.hasAlliance(self.fakePlayerIndex, CAllianceType.PASSIVE))
 						|| (targetsAllowed.contains(CTargetType.NEUTRAL)

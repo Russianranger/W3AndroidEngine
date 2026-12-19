@@ -630,6 +630,8 @@ final class MenuMapStart {
 		}
 		final War3MapConfig currentMapConfig = this.menu.currentMapConfig;
 		this.menu.mainMenuFrame.setVisible(false);
+		// A menu left showing by the game that ended (a restart, a load, the next level) must not draw behind the loading screen.
+		this.menu.singlePlayerMenu.setVisible(false);
 		currentMapConfig.setGameDifficulty(difficulty);
 
 		this.menu.campaigns.hideScreens();
@@ -765,6 +767,8 @@ final class MenuMapStart {
 		final War3MapConfig currentMapConfig = this.menu.currentMapConfig;
 		setCampaign(-1, false);
 		this.menu.mainMenuFrame.setVisible(false);
+		// A menu left showing by the game that ended (a restart, a load, the next level) must not draw behind the loading screen.
+		this.menu.singlePlayerMenu.setVisible(false);
 		this.menu.campaigns.hideScreens();
 		this.menu.campaigns.setMissionSelectMenuVisible(false);
 		this.menu.skirmish.hide();

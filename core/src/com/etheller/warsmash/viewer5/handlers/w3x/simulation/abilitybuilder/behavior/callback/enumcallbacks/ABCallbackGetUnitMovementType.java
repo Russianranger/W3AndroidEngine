@@ -14,7 +14,8 @@ public class ABCallbackGetUnitMovementType extends ABMovementTypeCallback {
 	@Override
 	public MovementType callback(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
-		return unit.callback(game, caster, localStore, castId).getMovementType();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getMovementType();
 	}
 
 }

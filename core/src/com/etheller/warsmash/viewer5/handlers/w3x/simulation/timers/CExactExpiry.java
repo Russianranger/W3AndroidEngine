@@ -17,17 +17,21 @@ public final class CExactExpiry {
 
 	private double expireTime = Double.POSITIVE_INFINITY;
 	private CTimer pendingTimer;
+	/** The start order of the effect, taken when it began: it comes before a script timer started after it. */
+	private long startSequence;
 
 	/** Ends after the given length from now, counted like a game-time timer started now. */
 	public void start(final CSimulation simulation, final double length) {
 		cancel(simulation);
 		final double now = CTimer.currentTime(simulation);
+		this.startSequence = simulation.nextTimerSequence();
 		this.expireTime = length > 0 ? CTimer.timeAfter(now, (float) length) : now;
 	}
 
 	/** Ends after exactly the given time from now. */
 	public void startRemaining(final CSimulation simulation, final double remaining) {
 		cancel(simulation);
+		this.startSequence = simulation.nextTimerSequence();
 		this.expireTime = CTimer.currentTime(simulation) + remaining;
 	}
 
@@ -72,7 +76,7 @@ public final class CExactExpiry {
 				}
 			};
 			this.pendingTimer = timer;
-			timer.startAt(simulation, this.expireTime);
+			timer.startAt(simulation, this.expireTime, this.startSequence);
 		}
 		return false;
 	}

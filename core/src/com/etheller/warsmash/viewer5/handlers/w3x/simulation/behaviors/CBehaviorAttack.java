@@ -193,7 +193,7 @@ public class CBehaviorAttack extends CAbstractRangedBehavior {
 		final double now = CTimer.currentTime(game);
 		final double from = readyAtOrder ? this.firstSwingOrderTime : now;
 		// a wait that ran out before this update still starts the swing on a unit tick
-		this.firstSwingTime = Math.max(nextUnitTick(from + this.firstSwingWait), nextUnitTick(now));
+		this.firstSwingTime = Math.max(nextUnitTick(game, from + this.firstSwingWait), nextUnitTick(game, now));
 	}
 
 	public CBehavior reset(final CSimulation game, final int highlightOrderId, final CUnitAttack unitAttack,
@@ -482,8 +482,8 @@ public class CBehaviorAttack extends CAbstractRangedBehavior {
 				else if (this.firstSwingOnArrival) {
 					this.firstSwingOnArrival = false;
 					this.holdUntil = 0;
-					this.firstSwingTime = Math.max(nextUnitTick(this.firstSwingTime),
-							nextUnitTick(CTimer.currentTime(simulation)));
+					this.firstSwingTime = Math.max(nextUnitTick(simulation, this.firstSwingTime),
+							nextUnitTick(simulation, CTimer.currentTime(simulation)));
 				}
 				rescaleCooldown(simulation);
 				cooldownEndTime = this.unit.getCooldownEndTime();

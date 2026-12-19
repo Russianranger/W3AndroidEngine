@@ -16,7 +16,8 @@ public class ABCallbackCreateDetectorData extends ABLongCallback {
 	@Override
 	public Long callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
 		long rng = Math.min(PathingGrid.getFogOfWarDistance(range.callback(game, caster, localStore, castId)), 8388607);
-		byte val = detectionLevel.callback(game, caster, localStore, castId).byteValue();
+		final Integer level = detectionLevel.callback(game, caster, localStore, castId);
+		byte val = level == null ? 0 : level.byteValue();
 		return val + (rng<<8);
 	}
 

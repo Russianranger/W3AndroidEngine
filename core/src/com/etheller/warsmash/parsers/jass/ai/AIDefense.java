@@ -9,6 +9,7 @@ import java.util.Map;
 import com.etheller.warsmash.parsers.jass.ai.AIController.AIGuardPost;
 import com.etheller.warsmash.parsers.jass.ai.AIController.AIReplacement;
 import com.etheller.warsmash.util.War3ID;
+import com.etheller.warsmash.viewer5.handlers.w3x.environment.PathingGrid.MovementType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CItem;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
@@ -24,7 +25,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.OrderIds;
  * Units that stay home: guard posts and guard positions, the defense captain and the threats to our towns.
  */
 final class AIDefense {
-	private static final float THREAT_RADIUS = 1300f;
+	private static final float THREAT_RADIUS = 825f;
 	private static final float GUARD_RETURN_DISTANCE = 100f;
 	private static final float HOME_ITEM_RANGE = 1000f;
 	private static final float PATH_ITEM_RANGE = 400f;
@@ -231,9 +232,11 @@ final class AIDefense {
 	}
 
 	/**
-	 * Measured: any hostile unit near a town is a threat, creeps too, idle or fighting our allies, whatever the fog (the sight
-	 * of a computer player's units is capped, yet its defense notices a creep 1100 away); an invisible one only when seen.
-	 * Paused units are not. Fights further out are left alone.
+	 * Measured: a hostile unit near a town is a threat once the computer player sees it. One behind a line of trees or in
+	 * a ring of them is not noticed, nor is one beyond the radius (a Footman 800 away was noticed, one 850 away was not).
+	 * A creep counts only once it is on the move or fighting; one that stands idle does not, however near. Paused units
+	 * are not threats, and neither is a ground unit that no ground unit can walk to from the town. Fights further out
+	 * are left alone.
 	 */
 	private static CUnit findThreat(final AIController ai) {
 		CUnit best = null;
@@ -246,9 +249,11 @@ final class AIDefense {
 			final float y = town.getCenterY();
 			final CUnit[] found = new CUnit[1];
 			final float[] foundDistance = { THREAT_RADIUS };
+			final AIWalking walking = AIWalking.of(ai, x, y);
 			ai.simulation.getWorldCollision().enumUnitsInRange(x, y, THREAT_RADIUS, (unit) -> {
-				if (ai.isEnemy(unit) && !unit.isPaused()
-						&& ((unit.getInvisLevels() == 0) || unit.isVisible(ai.simulation, ai.playerIndex))) {
+				if (ai.isEnemy(unit) && !unit.isPaused() && unit.isVisible(ai.simulation, ai.playerIndex)
+						&& !(ai.simulation.isNeutralAggressive(unit.getPlayerIndex()) && AIUnits.isIdle(unit))
+						&& (isAirborneOrAfloat(unit) || (walking.distanceTo(unit.getX(), unit.getY()) >= 0))) {
 					final float d = distance(x, y, unit.getX(), unit.getY());
 					if (d < foundDistance[0]) {
 						foundDistance[0] = d;
@@ -263,6 +268,10 @@ final class AIDefense {
 			}
 		}
 		return best;
+	}
+
+	private static boolean isAirborneOrAfloat(final CUnit unit) {
+		return unit.getUnitType().getMovementType() != MovementType.FOOT;
 	}
 
 	static void updateDefense(final AIController ai) {

@@ -12,7 +12,8 @@ public class ABCallbackPollUnitQueue extends ABUnitCallback {
 	
 	@Override
 	public CUnit callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return queue.callback(game, caster, localStore, castId).poll();
+		final var source = queue.callback(game, caster, localStore, castId);
+		return source == null ? null : source.poll();
 	}
 
 }

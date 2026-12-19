@@ -23,7 +23,7 @@ final class AndroidPerfProbe implements PerfIndicator.Probe {
 
 	AndroidPerfProbe(final Context context) {
 		this.context = context.getApplicationContext();
-		this.power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+		this.power = (PowerManager) this.context.getSystemService(Context.POWER_SERVICE);
 	}
 
 	@Override

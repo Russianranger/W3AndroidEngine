@@ -645,12 +645,14 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 					public void targetOrder(final int unitHandleId, final int abilityHandleId, final int orderId,
 							final int targetHandleId) {
 						arenaMinionOrdered(unitHandleId, abilityHandleId, orderId);
+						arenaSpellOrdered(orderId);
 						arenaTargetOrdered(unitHandleId, abilityHandleId, orderId, targetHandleId);
 					}
 
 					@Override
 					public void otherOrder(final int unitHandleId, final int abilityHandleId, final int orderId) {
 						arenaMinionOrdered(unitHandleId, abilityHandleId, orderId);
+						arenaSpellOrdered(orderId);
 						arenaOtherOrdered(unitHandleId, orderId);
 					}
 				});
@@ -1122,6 +1124,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 			}
 		}
 		this.cinematics.updateInterfaceFade(deltaTime);
+		this.infoPanel.updatePortraitWait(deltaTime);
 		this.portrait.update(deltaTime);
 		this.portrait.showWhenTexturesReady();
 		if (this.lipSync != null) {
@@ -3432,6 +3435,9 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 
 				@Override
 				public boolean busy() {
+					if (TimeUtils.millis() < MeleeUI.this.stickSpellUntil) {
+						return true;
+					}
 					for (final StickUnit unit : MeleeUI.this.stickUnits) {
 						if (unit.busy) {
 							return true;
@@ -3566,6 +3572,25 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		return false;
 	}
 
+	/** An order of the player that is none of walking, attacking and stopping is a spell or an item: the stick waits for it. */
+	private void arenaSpellOrdered(final int orderId) {
+		if (this.arenaOwnOrder) {
+			return;
+		}
+		switch (orderId) {
+		case OrderIds.smart:
+		case OrderIds.move:
+		case OrderIds.attack:
+		case OrderIds.attackground:
+		case OrderIds.patrol:
+		case OrderIds.stop:
+		case OrderIds.holdposition:
+			return;
+		default:
+			this.stickSpellUntil = TimeUtils.millis() + STICK_SPELL_HOLD_MS;
+		}
+	}
+
 	/** The hero of the scheme, when it is the unit, stops walking and attacks the locked target again. */
 	private boolean resumeArenaAttackOf(final int handle, final boolean queue) {
 		final boolean[] resumed = new boolean[1];
@@ -3648,6 +3673,12 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 	}
 
 	private boolean stickDriving;
+	/**
+	 * Until when a spell the player ordered counts as being carried out, whether the frame shows it yet or not: the frame
+	 * is a step or more behind, and a walk the stick gave in that time would cut the cast before its effect.
+	 */
+	private volatile long stickSpellUntil;
+	private static final long STICK_SPELL_HOLD_MS = 700;
 	/** The enemy the hero keeps to in the Hero Arena scheme, and the unit drawn with the lock marker this frame. */
 	private final ArenaTargetLock arenaLock = new ArenaTargetLock();
 	/** The Hero Arena console, made when the scheme is first used. */

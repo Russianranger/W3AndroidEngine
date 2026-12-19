@@ -157,8 +157,10 @@ final class ShadowMesh {
 			final Geoset geoset = batch.geoset;
 			final Layer layer = batch.layer;
 			final int n = geoset.vertices;
-			// Additive glows, modulated layers and the like are light, not matter.
-			if (!batch.hd || (layer.filterMode > 2) || (n == 0) || (geoset.elements == 0)) {
+			// Additive glows, modulated layers, the team glow and the like are light, not matter.
+			if (!batch.hd || (layer.filterMode > 2) || (n == 0) || (geoset.elements == 0)
+					|| ((layer.textureId < model.replaceables.size())
+							&& (model.replaceables.get(layer.textureId) == 2))) {
 				continue;
 			}
 			final boolean isCutout = (exactCutouts || ((layer.filterMode == 2) && (n <= SPRITE_VERTICES)))

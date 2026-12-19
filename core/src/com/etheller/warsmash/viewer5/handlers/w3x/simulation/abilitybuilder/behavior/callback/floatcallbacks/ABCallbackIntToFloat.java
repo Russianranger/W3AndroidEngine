@@ -13,7 +13,8 @@ public class ABCallbackIntToFloat extends ABFloatCallback {
 
 	@Override
 	public Float callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return this.value.callback(game, caster, localStore, castId).floatValue();
+		final var source = this.value.callback(game, caster, localStore, castId);
+		return source == null ? 0f : source.floatValue();
 	}
 
 	@Override

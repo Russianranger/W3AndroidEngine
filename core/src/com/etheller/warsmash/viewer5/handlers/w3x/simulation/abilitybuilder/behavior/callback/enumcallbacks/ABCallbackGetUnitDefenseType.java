@@ -14,7 +14,8 @@ public class ABCallbackGetUnitDefenseType extends ABDefenseTypeCallback {
 	@Override
 	public CDefenseType callback(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
-		return unit.callback(game, caster, localStore, castId).getDefenseType();
+		final var source = unit.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getDefenseType();
 	}
 
 }

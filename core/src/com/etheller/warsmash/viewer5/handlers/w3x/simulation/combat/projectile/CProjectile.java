@@ -156,7 +156,11 @@ public abstract class CProjectile extends CExtensibleHandleAbstract implements C
 	 * last tick its flight has passed (a Death Coil effect at 0.452 s with 128.6 ms of flight hits at 0.580 s).
 	 */
 	public void startMissileClock(final double launchTime) {
-		this.missileClockLaunch = launchTime;
+		// A game time is a float counted down to the last bit that fits: a launch on a tick of the clock reads a few
+		// float steps under it, and is still that tick.
+		final double tick = Math.rint(launchTime / MISSILE_TICK) * MISSILE_TICK;
+		this.missileClockLaunch = (Math.abs(launchTime - tick) <= (4 * Math.ulp((float) launchTime))) ? tick
+				: launchTime;
 	}
 
 	private double firstMissileTick() {
@@ -167,8 +171,10 @@ public abstract class CProjectile extends CExtensibleHandleAbstract implements C
 		if (Double.isNaN(this.missileClockLaunch)) {
 			return arrivalTime;
 		}
+		// An arrival that falls on a tick is a float away from it, which a game time of this size cannot tell apart.
+		final double noise = (4 * Math.ulp((float) arrivalTime)) / MISSILE_TICK;
 		return firstMissileTick() + (Math.floor(((arrivalTime - this.missileClockLaunch) / MISSILE_TICK)
-				+ HIT_TIME_EPSILON) * MISSILE_TICK);
+				+ HIT_TIME_EPSILON + noise) * MISSILE_TICK);
 	}
 
 	/** Hits where it is launched, at once or on the first tick of the missile clock. */

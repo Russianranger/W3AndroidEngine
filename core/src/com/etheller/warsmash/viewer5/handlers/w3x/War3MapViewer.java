@@ -2988,20 +2988,6 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 		return this.intersectorFindsHighestWalkable.highestInstance;
 	}
 
-	/**
-	 * Shows the unit with the model of another unit type (BlzSetUnitSkin); the simulation unit keeps its own type.
-	 * False when the id is no unit type or the unit has no drawn peer.
-	 */
-	public boolean setUnitSkin(final CUnit unit, final War3ID skinId) {
-		SimThreadGuard.assertGl();
-		if ((this.renderUnitTypeData == null) || !this.unitToRenderPeer.containsKey(unit)
-				|| (this.renderUnitTypeData.get(skinId) == null)) {
-			return false;
-		}
-		this.renderController.unitUpdatedType(unit, skinId, true);
-		return true;
-	}
-
 	/** Shows the item with the model of another item type (BlzSetItemSkin); false when that type has no model. */
 	public boolean setItemSkin(final CItem item, final War3ID skinId) {
 		SimThreadGuard.assertGl();

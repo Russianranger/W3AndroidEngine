@@ -535,7 +535,7 @@
     <string name="game_map_problem_information">缺少地圖資訊</string>
     <string name="game_map_folder_up">上一層</string>
     <string name="game_save_damaged">存檔已損毀。</string>
-    <string name="game_save_other_version">由其他引擎版本儲存。</string>
+    <string name="game_save_other_version">由其他版本儲存。舊版本的存檔無法讀取。</string>
     <string name="game_save_other_scripts">以其他地圖腳本儲存。</string>
     <string name="replay_none">沒有重播</string>
     <string name="replay_delete">要刪除重播「%1$s」嗎？</string>

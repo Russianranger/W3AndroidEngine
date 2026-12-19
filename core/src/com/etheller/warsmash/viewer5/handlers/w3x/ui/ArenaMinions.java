@@ -555,7 +555,10 @@ final class ArenaMinions {
 					drop(this.order.indexOf(minion));
 					minion = null;
 				}
-				if ((minion == null) && heroAlive && (unit != hero) && (seenAt[1] != SEEN_REVIVED)) {
+				// A revived unit is a hero come back from the altar, none of the minions, except a copy of the hero that
+				// the map revives together with it (Meepo's).
+				if ((minion == null) && heroAlive && (unit != hero)
+						&& ((seenAt[1] != SEEN_REVIVED) || isHeroCopy(hero, unit))) {
 					minion = classify(game, player, hero, unit, !this.firstThink && isNew, taken, step);
 				}
 				if (minion != null) {
@@ -878,6 +881,13 @@ final class ArenaMinions {
 		}
 	}
 
+	/** Whether the unit is a hero of the hero's own type, or of a type that bears its name. */
+	private static boolean isHeroCopy(final CUnit hero, final CUnit unit) {
+		return unit.isHero() && (unit.getTypeId().equals(hero.getTypeId())
+				|| ((unit.getUnitType().getName() != null)
+						&& unit.getUnitType().getName().equals(hero.getUnitType().getName())));
+	}
+
 	/** Makes a minion of a unit of the player seen for the first time, or returns null for a unit that is none. */
 	private Minion classify(final CSimulation game, final CPlayer player, final CUnit hero, final CUnit unit,
 			final boolean isNew, final boolean taken, final int step) {
@@ -886,9 +896,7 @@ final class ArenaMinions {
 			return null;
 		}
 		// A map may make the copies of a hero (Meepo's) as a unit type of their own that bears the hero's name.
-		final boolean sameHero = unit.isHero() && (unit.getTypeId().equals(hero.getTypeId())
-				|| ((unit.getUnitType().getName() != null)
-						&& unit.getUnitType().getName().equals(hero.getUnitType().getName())));
+		final boolean sameHero = isHeroCopy(hero, unit);
 		// A cast takes the credit for one unit type only, so that units a script makes about the same time are not
 		// taken for its summons.
 		final boolean recentCast = isNew && ((step - this.castStep) <= CAST_STEPS)

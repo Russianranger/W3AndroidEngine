@@ -1007,7 +1007,7 @@ final class UnitNatives extends CommonNatives {
 					if (player == null) {
 						return unitType.getNullValue();
 					}
-					int rawcode = arguments.get(1).visit(IntegerJassValueVisitor.getInstance());
+					final int rawcode = arguments.get(1).visit(IntegerJassValueVisitor.getInstance());
 					final double x = arguments.get(2).visit(RealJassValueVisitor.getInstance());
 					final double y = arguments.get(3).visit(RealJassValueVisitor.getInstance());
 					final double facing = arguments.get(4).visit(RealJassValueVisitor.getInstance());
@@ -1016,10 +1016,12 @@ final class UnitNatives extends CommonNatives {
 					final CUnit newUnit = this.simulation.createUnitSimple(rawcodeId,
 							player.getId(), (float) x, (float) y, (float) facing);
 					if (skinId != rawcode) {
-						// throw new IllegalStateException("Our engine does not support UnitSkinID !=
-						// UnitID (skinId=" + new War3ID(skinId) + ", unitId=" + new War3ID(rawcode) +
-						// ")");
-						rawcode = skinId;
+						// As BlzSetUnitSkin does: the unit keeps its type, the skin's unit type gives the drawn model
+						final War3ID skin = new War3ID(skinId);
+						newUnit.setScriptSkinId(skin);
+						if (this.simulation.getUnitData().getUnitType(skin) != null) {
+							this.simulation.getSimulationRenderController().unitUpdatedType(newUnit, skin, true);
+						}
 					}
 					CComputerWorkers.onScriptUnitGiven(this.simulation, newUnit);
 					return new HandleJassValue(unitType, newUnit);
@@ -1105,6 +1107,7 @@ final class UnitNatives extends CommonNatives {
 					final double positionX = arguments.get(1).visit(RealJassValueVisitor.getInstance());
 					final double positionY = arguments.get(2).visit(RealJassValueVisitor.getInstance());
 					if (whichUnit != null) {
+						whichUnit.interruptWalk(this.simulation);
 						whichUnit.setRegionEventsDeferred(true);
 						whichUnit.setPointAndCheckUnstuck((float) positionX, (float) positionY,
 								this.simulation);
@@ -1121,6 +1124,7 @@ final class UnitNatives extends CommonNatives {
 						return null;
 					}
 					if (whichUnit != null) {
+						whichUnit.interruptWalk(this.simulation);
 						whichUnit.setRegionEventsDeferred(true);
 						whichUnit.setPointAndCheckUnstuck(positionLoc.x, positionLoc.y,
 								this.simulation);

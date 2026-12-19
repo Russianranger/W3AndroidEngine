@@ -22,12 +22,15 @@ public class ABActionHeal implements ABSingleAction {
 		if (this.isPercent != null) {
 			percent = this.isPercent.callback(game, caster, localStore, castId);
 		}
+		final CUnit targetUnit = this.target.callback(game, caster, localStore, castId);
+		if (targetUnit == null) {
+			return;
+		}
 		if (percent) {
-			final CUnit targetUnit = this.target.callback(game, caster, localStore, castId);
 			targetUnit.heal(game, this.amount.callback(game, caster, localStore, castId) * targetUnit.getMaximumLife());
 		}
 		else {
-			this.target.callback(game, caster, localStore, castId).heal(game,
+			targetUnit.heal(game,
 					this.amount.callback(game, caster, localStore, castId));
 		}
 	}

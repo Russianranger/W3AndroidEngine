@@ -15,6 +15,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbilityA
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbilityCategory;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbilityDisableType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.generic.CBuff;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.inventory.CAbilityInventory;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehavior;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehaviorAttack;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehaviorStun;
@@ -68,6 +69,16 @@ final class CUnitStats {
 			}
 			self.fadeHoldGeneration = -1;
 		}
+	}
+
+	/**
+	 * Measured on 1.29: a polymorphed or hexed hero keeps its items and their bonuses; its inventory is not one of the
+	 * passive abilities the spell switches off, since switching it off drops everything it holds.
+	 */
+	private static boolean keptThroughPolymorph(final CUnit self, final CAbility ability) {
+		final CAbilityInventory inventory = self.getInventoryData();
+		return (inventory != null) && ((ability == inventory)
+				|| ((ability.getAbilityCategory() == CAbilityCategory.PASSIVE) && inventory.isHeldItemAbility(ability)));
 	}
 
 	static void computeUnitState(final CUnit self, final CSimulation game, final StateModBuffType type) {
@@ -170,7 +181,8 @@ final class CUnitStats {
 						|| (isEthereal && ability.isPhysical()
 								&& ((ability.getAbilityCategory() == CAbilityCategory.SPELL)
 										|| (ability.getAbilityCategory() == CAbilityCategory.CORE)))
-						|| (isPolymorphed && ((ability.getAbilityCategory() == CAbilityCategory.SPELL)
+						|| (isPolymorphed && !keptThroughPolymorph(self, ability)
+								&& ((ability.getAbilityCategory() == CAbilityCategory.SPELL)
 								|| (ability.getAbilityCategory() == CAbilityCategory.PASSIVE
 										|| ability.getAbilityCategory() == CAbilityCategory.ATTACK
 										|| (ability.getAbilityCategory() == CAbilityCategory.CORE

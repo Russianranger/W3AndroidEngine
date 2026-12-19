@@ -48,7 +48,11 @@ public class ABActionDamageDestructable implements ABSingleAction {
 			theDamageType = this.damageType.callback(game, caster, localStore, castId);
 		}
 
-		target.callback(game, caster, localStore, castId).damage(game, source.callback(game, caster, localStore, castId), new CGenericDamageFlags(isItAttack,
+		final var theTarget = target.callback(game, caster, localStore, castId);
+		if (theTarget == null) {
+			return;
+		}
+		theTarget.damage(game, source.callback(game, caster, localStore, castId), new CGenericDamageFlags(isItAttack,
 				isItRanged), theAttackType, theDamageType, CWeaponSoundTypeJass.WHOKNOWS.name(),
 				damage.callback(game, caster, localStore, castId));
 	}

@@ -4,10 +4,12 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 import com.etheller.warsmash.datasources.BorrowedDataSource;
+import com.etheller.warsmash.datasources.CompoundDataSource;
 import com.etheller.warsmash.datasources.DataSource;
 import com.etheller.warsmash.datasources.GameLanguage;
 import com.etheller.warsmash.datasources.MpqDataSource;
@@ -107,6 +109,11 @@ public final class War3Campaign implements Closeable {
 	/** The campaign's files, its maps among them. */
 	public DataSource getContents() {
 		return this.contents;
+	}
+
+	/** The files of the game with the campaign's over them, as a mission of the campaign sees them. */
+	public DataSource over(final DataSource game) {
+		return new CompoundDataSource(Arrays.asList(game, this.contents));
 	}
 
 	/** A text of the campaign's information, its string key resolved. */

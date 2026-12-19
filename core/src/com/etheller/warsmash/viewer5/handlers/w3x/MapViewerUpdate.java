@@ -328,18 +328,20 @@ final class MapViewerUpdate {
 			if (!viewer.worldHidden && terrainShown && (viewer.debugDepth > 2)) {
 				viewer.terrain.renderCliffs();
 			}
-			if (unitShadows) {
-				viewer.dynamicShadowManager.compositeUnitShadows(viewer.webGL);
-			}
 			PerfStats.end(PerfStats.Section.CLIFFS);
-			if (!viewer.worldHidden && (viewer.debugDepth > 3)) {
-				worldScene.renderOpaque();
-			}
-			PerfStats.end(PerfStats.Section.OPAQUE);
+			// The ground textures under the buildings are ground: the model shadows are laid over them as well.
 			if (!viewer.worldHidden && terrainShown && (viewer.debugDepth > 4)) {
 				viewer.terrain.renderUberSplats(false);
 			}
 			PerfStats.end(PerfStats.Section.SPLATS);
+			if (unitShadows) {
+				viewer.dynamicShadowManager.compositeUnitShadows(viewer.webGL);
+			}
+			PerfStats.end(PerfStats.Section.SHADOWS);
+			if (!viewer.worldHidden && (viewer.debugDepth > 3)) {
+				worldScene.renderOpaque();
+			}
+			PerfStats.end(PerfStats.Section.OPAQUE);
 			if (!viewer.worldHidden && terrainShown && (viewer.debugDepth > 5)) {
 				viewer.terrain.renderWater(viewer.dynamicShadowManager);
 			}

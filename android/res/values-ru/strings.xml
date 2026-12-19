@@ -535,7 +535,7 @@ Android не установит релиз поверх этой копии, т�
     <string name="game_map_problem_information">Нет информации о карте</string>
     <string name="game_map_folder_up">На уровень выше</string>
     <string name="game_save_damaged">Сохранённая игра повреждена.</string>
-    <string name="game_save_other_version">Сохранено другой версией движка.</string>
+    <string name="game_save_other_version">Сохранено другой версией. Сохранения старых версий загрузить нельзя.</string>
     <string name="game_save_other_scripts">Сохранено с другими скриптами карты.</string>
     <string name="replay_none">Нет повторов</string>
     <string name="replay_delete">Удалить повтор \'%1$s\'?</string>

@@ -43,8 +43,8 @@ public class CAbilityMindRot extends CAbilityTargetSpellBase {
 		if (!targets.contains(CTargetType.ENEMIES) && !targets.contains(CTargetType.ALLIES)
 				&& !targets.contains(CTargetType.NEUTRAL)) {
 			// Measured on 1.29: the data names no target types and any unit with mana, of any player, is a target.
-			targets.addAll(EnumSet.of(CTargetType.GROUND, CTargetType.AIR, CTargetType.ENEMIES, CTargetType.ALLIES,
-					CTargetType.NEUTRAL, CTargetType.ALIVE, CTargetType.VULNERABLE, CTargetType.INVULNERABLE));
+			targets.addAll(EnumSet.of(CTargetType.GROUND, CTargetType.AIR, CTargetType.ENEMIES, CTargetType.FRIEND,
+					CTargetType.SELF, CTargetType.NEUTRAL, CTargetType.ALIVE, CTargetType.VULNERABLE, CTargetType.INVULNERABLE));
 		}
 	}
 

@@ -148,7 +148,7 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 		}
 		if (targeting) {
 			final IconUI cancelUI = this.abilityDataUI.getCancelUI();
-			place(null, cancelUI.getIconPath(), cancelUI.getButtonPositionX(), cancelUI.getButtonPositionY(),
+			place(null, 0, cancelUI.getIconPath(), cancelUI.getButtonPositionX(), cancelUI.getButtonPositionY(),
 					subMenuOrderId, 0, false, false, true, cancelUI.getToolTip(), cancelUI.getUberTip(),
 					cancelUI.getHotkey(), 0, 0, 0, 0, 0, 0, -1, false);
 			end();
@@ -156,7 +156,7 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 		}
 		if (subMenuOrderId != 0) {
 			final IconUI cancelUI = this.abilityDataUI.getCancelUI();
-			place(null, cancelUI.getIconPath(), cancelUI.getButtonPositionX(), cancelUI.getButtonPositionY(),
+			place(null, 0, cancelUI.getIconPath(), cancelUI.getButtonPositionX(), cancelUI.getButtonPositionY(),
 					exitMenuOrderId, 0, false, false, true, cancelUI.getToolTip(), cancelUI.getUberTip(),
 					cancelUI.getHotkey(), 0, 0, 0, 0, 0, 0, -1, false);
 		}
@@ -577,9 +577,6 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 				}
 			}
 		} else if (this.menuBaseOrderId == 0) {
-			if (this.multiSelect) {
-				return;
-			}
 			if (ability.isIconShowing()) {
 				addCommandButton(ability, buildUI, ability.getHandleId(), ability.getBaseOrderId(), 0, false, true);
 			}
@@ -687,14 +684,14 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 			if (this.previewCallback.isShowingRequirements()) {
 				uberTip = this.previewCallback.getRequirementsText() + "|r" + uberTip;
 			}
-			place(ability, iconPath, buttonPosX, buttonPosY, orderId, autoCastOrderId, active, autoCastActive,
+			place(ability, handleId, iconPath, buttonPosX, buttonPosY, orderId, autoCastOrderId, active, autoCastActive,
 					menuButton, toolTip, uberTip, hotkey, goldCost, lumberCost, foodCost, manaCost, cooldownRemaining,
 					cooldownMax, numberOverlay, disabled || clickDisabled);
 		}
 	}
 
 	/** Where the interface puts a button: its own slot, else the nearest free one before it, else the first free. */
-	private void place(final CAbility ability, final String iconPath, final int buttonPositionX,
+	private void place(final CAbility ability, final int handleId, final String iconPath, final int buttonPositionX,
 			final int buttonPositionY, final int orderId, final int autoCastId, final boolean active, final boolean autoCastActive, final boolean menuButton,
 			final String tip, final String uberTip, final char hotkey, final int goldCost, final int lumberCost,
 			final int foodCost, final int manaCost, final float cooldownRemaining, final float cooldownMax,
@@ -741,7 +738,7 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 		button.slot = x + (y * COMMAND_CARD_WIDTH);
 		button.kind = menuButton ? CommandButtonModel.KIND_MENU : kindOf(ability, orderId);
 		button.id = orderId;
-		button.abilityHandleId = ability == null ? 0 : ability.getHandleId();
+		button.abilityHandleId = handleId;
 		button.abilityAlias = ability == null || ability.getAlias() == null ? 0 : ability.getAlias().getValue();
 		button.autoCastOrderId = autoCastId;
 		button.iconPath = iconPath;

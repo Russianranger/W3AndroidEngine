@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.callback.timercallbacks.ABTimerCallback;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.core.ABCondition;
 
@@ -13,7 +14,8 @@ public class ABConditionIsTimerActive extends ABCondition {
 
 	@Override
 	public Boolean callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return timer.callback(game, caster, localStore, castId).isRunning();
+		final CTimer theTimer = timer.callback(game, caster, localStore, castId);
+		return (theTimer != null) && theTimer.isRunning();
 	}
 
 }

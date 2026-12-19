@@ -535,7 +535,7 @@
     <string name="game_map_problem_information">缺少地图信息</string>
     <string name="game_map_folder_up">上一级</string>
     <string name="game_save_damaged">存档已损坏。</string>
-    <string name="game_save_other_version">由其他引擎版本保存。</string>
+    <string name="game_save_other_version">由其他版本保存。旧版本的存档无法读取。</string>
     <string name="game_save_other_scripts">使用其他地图脚本保存。</string>
     <string name="replay_none">没有录像</string>
     <string name="replay_delete">删除录像“%1$s”？</string>

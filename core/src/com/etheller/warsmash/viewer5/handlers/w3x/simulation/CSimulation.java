@@ -118,6 +118,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerFacing
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerFlyHeight;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerQueue;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerSleepAction;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CUnitClock;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.JassGameEventsWar3;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.enumtypes.CEffectType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.enumtypes.CFogState;
@@ -200,6 +201,8 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 	private final Map<Integer, CItem> handleIdToItem = new HashMap<>();
 	private final Map<Integer, CAbility> handleIdToAbility = new HashMap<>();
 	private CTimerQueue timerQueue = new CTimerQueue();
+	@SavedTransient
+	private transient CUnitClock unitClock;
 	/** The queue as games saved before {@link #timerQueue} kept it, a sorted list; moved into that one when used. */
 	private LinkedList<CTimer> activeTimers;
 	private final List<CTimer> addedTimers = new ArrayList<>();
@@ -1990,6 +1993,14 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 
 	public void setTimerFiringExactTime(final double time) {
 		this.timerFiringExactTime = time;
+	}
+
+	/** The unit ticks of this game, counted as the original game counts them. */
+	public CUnitClock getUnitClock() {
+		if (this.unitClock == null) {
+			this.unitClock = new CUnitClock();
+		}
+		return this.unitClock;
 	}
 
 	public long nextTimerSequence() {

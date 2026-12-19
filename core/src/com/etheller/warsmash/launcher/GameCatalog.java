@@ -76,6 +76,9 @@ import mpq.MPQException;
  * worker thread, the answers come back on the thread the platform's main poster runs them on.
  */
 public class GameCatalog {
+	/** The longest side a custom campaign's picture is kept at; the list shows it in a row's small mark. */
+	private static final int MAX_CAMPAIGN_PICTURE = 256;
+
 	/** The campaigns and how far the current profile got. */
 	public static final class Campaigns {
 		public final CampaignCatalog catalog;
@@ -90,8 +93,12 @@ public class GameCatalog {
 		public final Map<CampaignCatalog.Entry, ArgbImage> customPictures;
 		/** Why each mission of a custom campaign cannot be played, by entry and button. */
 		private final Map<CampaignCatalog.Entry, MapIssue[]> customIssues;
-		/** The pictures of the missions of the custom campaigns, by entry and button; a missing one is null. */
-		private Map<CampaignCatalog.Entry, ArgbImage[]> missionPictures = Collections.emptyMap();
+		/**
+		 * The pictures of the missions of one custom campaign, the one whose missions were shown last, by button; a
+		 * missing one is null. Reading them opens every mission's map, so they are not kept for all campaigns.
+		 */
+		private CampaignCatalog.Entry picturesOf;
+		private ArgbImage[] missionPictures;
 
 		Campaigns(final CampaignCatalog catalog, final CCampaignProgress.Snapshot progress, final Set<String> movies,
 				final Map<String, MapIssue> mapIssues) {
@@ -112,14 +119,19 @@ public class GameCatalog {
 			this.customIssues = customIssues;
 		}
 
-		Campaigns withMissionPictures(final Map<CampaignCatalog.Entry, ArgbImage[]> pictures) {
-			this.missionPictures = pictures;
-			return this;
+		/** Whether the pictures of a custom campaign's missions are read, see {@link GameCatalog#missionPictures}. */
+		public synchronized boolean hasMissionPictures(final CampaignCatalog.Entry entry) {
+			return (this.picturesOf == entry) && (this.missionPictures != null);
 		}
 
-		/** The picture of a mission of a custom campaign (its map's own preview), or null for none. */
-		public ArgbImage missionPicture(final CampaignCatalog.Entry entry, final int mission) {
-			final ArgbImage[] pictures = this.missionPictures.get(entry);
+		private synchronized void keepMissionPictures(final CampaignCatalog.Entry entry, final ArgbImage[] pictures) {
+			this.picturesOf = entry;
+			this.missionPictures = pictures;
+		}
+
+		/** The picture of a mission of a custom campaign (its map's own preview), or null for none or not read yet. */
+		public synchronized ArgbImage missionPicture(final CampaignCatalog.Entry entry, final int mission) {
+			final ArgbImage[] pictures = this.picturesOf == entry ? this.missionPictures : null;
 			return (pictures != null) && (mission >= 0) && (mission < pictures.length) ? pictures[mission] : null;
 		}
 
@@ -543,11 +555,43 @@ public class GameCatalog {
 			final List<CampaignCatalog.Entry> custom = new ArrayList<>();
 			final Map<CampaignCatalog.Entry, ArgbImage> pictures = new HashMap<>();
 			final Map<CampaignCatalog.Entry, MapIssue[]> issues = new HashMap<>();
-			final Map<CampaignCatalog.Entry, ArgbImage[]> missionPictures = new HashMap<>();
-			readCustomCampaigns(catalog, custom, pictures, issues, missionPictures);
-			return new Campaigns(catalog, progress, movies, findMapIssues(data(), catalog), custom, pictures, issues)
-					.withMissionPictures(missionPictures);
+			readCustomCampaigns(catalog, custom, pictures, issues);
+			return new Campaigns(catalog, progress, movies, findMapIssues(data(), catalog), custom, pictures, issues);
 		}, done);
+	}
+
+	/**
+	 * Reads the pictures of a custom campaign's missions, their maps' own previews, into the campaigns; the answer is
+	 * them by button, or null when the catalog was closed meanwhile. Only the campaign shown has them: opening every
+	 * mission's map of every campaign took the launcher's time and memory with many campaigns imported.
+	 */
+	public void missionPictures(final Campaigns campaigns, final CampaignCatalog.Entry entry,
+			final Consumer<ArgbImage[]> done) {
+		run(() -> {
+			if (!campaigns.hasMissionPictures(entry)) {
+				GameLanguage.useInGame(this.ini);
+				campaigns.keepMissionPictures(entry, readMissionPictures(entry));
+			}
+			final ArgbImage[] pictures = new ArgbImage[entry.getMissions(false).size()];
+			for (int i = 0; i < pictures.length; i++) {
+				pictures[i] = campaigns.missionPicture(entry, i);
+			}
+			return pictures;
+		}, done, () -> done.accept(null));
+	}
+
+	private static ArgbImage[] readMissionPictures(final CampaignCatalog.Entry entry) {
+		final List<CampaignMission> missions = entry.getMissions(false);
+		final ArgbImage[] previews = new ArgbImage[missions.size()];
+		try (War3Campaign campaign = War3Campaign.open(entry.getCustomFile())) {
+			for (int i = 0; i < previews.length; i++) {
+				previews[i] = missionPreview(campaign, missions.get(i).getMapFilename());
+			}
+		}
+		catch (final IOException | RuntimeException e) {
+			LauncherLog.w("No previews for the campaign " + entry.getCustomFile().getName(), e);
+		}
+		return previews;
 	}
 
 	/**
@@ -555,18 +599,19 @@ public class GameCatalog {
 	 * that cannot be read as a campaign is left out.
 	 */
 	private void readCustomCampaigns(final CampaignCatalog catalog, final List<CampaignCatalog.Entry> custom,
-			final Map<CampaignCatalog.Entry, ArgbImage> pictures, final Map<CampaignCatalog.Entry, MapIssue[]> issues,
-			final Map<CampaignCatalog.Entry, ArgbImage[]> missionPictures) {
+			final Map<CampaignCatalog.Entry, ArgbImage> pictures, final Map<CampaignCatalog.Entry, MapIssue[]> issues) {
 		final List<File> files = CustomCampaigns.list(CustomContent.folder(this.ini));
 		if (files.isEmpty()) {
 			return;
 		}
 		GameLanguage.useInGame(this.ini);
-		final File progressFile = new File(profileFolder(), CCampaignProgress.CUSTOM_STORE_FILE);
+		final Map<String, CCampaignProgress.Snapshot> progress = readCustomProgress(
+				new File(profileFolder(), CCampaignProgress.CUSTOM_STORE_FILE));
 		for (final File file : files) {
 			try (War3Campaign campaign = War3Campaign.open(file)) {
+				final CCampaignProgress.Snapshot saved = progress.get(campaign.getKey());
 				final CampaignCatalog.Entry entry = catalog.customEntry(campaign,
-						readCustomProgress(progressFile, campaign.getKey()));
+						saved != null ? saved : CCampaignProgress.emptySnapshot());
 				final List<CampaignMission> missions = entry.getMissions(false);
 				final MapIssue[] missionIssues = new MapIssue[missions.size()];
 				for (int i = 0; i < missionIssues.length; i++) {
@@ -575,18 +620,16 @@ public class GameCatalog {
 				}
 				custom.add(entry);
 				issues.put(entry, missionIssues);
-				final ArgbImage[] previews = new ArgbImage[missions.size()];
-				for (int i = 0; i < previews.length; i++) {
-					previews[i] = missionPreview(campaign, missions.get(i).getMapFilename());
-				}
-				missionPictures.put(entry, previews);
 				if (entry.getCustomPicture() != null) {
 					try {
 						// The path is given in the campaign information with its extension; decode adds its own.
 						final String picture = entry.getCustomPicture();
 						final int dot = picture.lastIndexOf('.');
-						pictures.put(entry, LauncherImages.decode(campaign.getContents(),
-								dot > picture.lastIndexOf('\\') ? picture.substring(0, dot) : picture));
+						final ArgbImage decoded = LauncherImages.decode(campaign.getContents(),
+								dot > picture.lastIndexOf('\\') ? picture.substring(0, dot) : picture);
+						if (decoded != null) {
+							pictures.put(entry, LauncherImages.fit(decoded, MAX_CAMPAIGN_PICTURE));
+						}
 					}
 					catch (final IOException | RuntimeException e) {
 						LauncherLog.w("No picture for the campaign " + file.getName(), e);
@@ -621,16 +664,17 @@ public class GameCatalog {
 		}
 	}
 
-	private static CCampaignProgress.Snapshot readCustomProgress(final File file, final String key) {
+	/** The progress of every custom campaign the profile's file holds, from one read of it. */
+	private static Map<String, CCampaignProgress.Snapshot> readCustomProgress(final File file) {
 		if (!file.isFile()) {
-			return CCampaignProgress.emptySnapshot();
+			return Collections.emptyMap();
 		}
 		try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
-			return CCampaignProgress.readCustomSnapshot(in, key);
+			return CCampaignProgress.readCustomSnapshots(in);
 		}
 		catch (final IOException e) {
 			LauncherLog.w("Unable to read the custom campaign progress", e);
-			return CCampaignProgress.emptySnapshot();
+			return Collections.emptyMap();
 		}
 	}
 

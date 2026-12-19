@@ -13,7 +13,8 @@ public class ABCallbackGetBuffAlias extends ABIDCallback {
 	
 	@Override
 	public War3ID callback(CSimulation game, CUnit caster, Map<String, Object> localStore, final int castId) {
-		return buff.callback(game, caster, localStore, castId).getAlias();
+		final var source = buff.callback(game, caster, localStore, castId);
+		return source == null ? null : source.getAlias();
 	}
 
 }

@@ -83,6 +83,49 @@ public final class LauncherImages {
 		return new ArgbImage(image.getWidth(), image.getHeight(), pixels);
 	}
 
+	/** The image as it is when its longest side is at most {@code max}, else shrunk to that, each pixel the average of its source block. */
+	public static ArgbImage fit(final ArgbImage image, final int max) {
+		final int longest = Math.max(image.getWidth(), image.getHeight());
+		if (longest <= max) {
+			return image;
+		}
+		final int width = Math.max(1, (int) (((long) image.getWidth() * max) / longest));
+		final int height = Math.max(1, (int) (((long) image.getHeight() * max) / longest));
+		final int[] shrunk = new int[width * height];
+		for (int y = 0; y < height; y++) {
+			final int top = (int) (((long) y * image.getHeight()) / height);
+			final int bottom = Math.max(top + 1, (int) (((long) (y + 1) * image.getHeight()) / height));
+			for (int x = 0; x < width; x++) {
+				final int left = (int) (((long) x * image.getWidth()) / width);
+				final int right = Math.max(left + 1, (int) (((long) (x + 1) * image.getWidth()) / width));
+				long a = 0;
+				long r = 0;
+				long g = 0;
+				long b = 0;
+				for (int v = top; v < bottom; v++) {
+					for (int u = left; u < right; u++) {
+						final int colour = image.getRGB(u, v);
+						final int alpha = colour >>> 24;
+						// straight colours: weighted by alpha so a see-through edge does not darken the average
+						a += alpha;
+						r += (long) alpha * ((colour >> 16) & 0xFF);
+						g += (long) alpha * ((colour >> 8) & 0xFF);
+						b += (long) alpha * (colour & 0xFF);
+					}
+				}
+				final long count = (long) (bottom - top) * (right - left);
+				if (a == 0) {
+					shrunk[(y * width) + x] = 0;
+				}
+				else {
+					shrunk[(y * width) + x] = (int) ((a / count) << 24) | (int) ((r / a) << 16) | (int) ((g / a) << 8)
+							| (int) (b / a);
+				}
+			}
+		}
+		return new ArgbImage(width, height, shrunk);
+	}
+
 	/** The pixels of an image row by row, as int ARGB. */
 	public static int[] pixels(final ArgbImage image) {
 		final int width = image.getWidth();

@@ -1,5 +1,6 @@
 package com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.ability;
 
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.behavior.CBehaviorFinishTransformation;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -986,6 +987,12 @@ public abstract class CAbilityAbilityBuilderGenericActive extends AbstractGeneri
 	}
 
 	protected boolean innerCheckCastOrderId(final CSimulation game, final CUnit unit, final int orderId) {
+		// A unit that is morphing takes none of this ability's orders until it has finished: the button shows the
+		// state it will be in, and an order taken meanwhile would turn it back at once, again and again.
+		if ((unit.getCurrentBehavior() instanceof CBehaviorFinishTransformation)
+				&& ((CBehaviorFinishTransformation) unit.getCurrentBehavior()).isTransformingBy(this)) {
+			return false;
+		}
 		return ((!this.active || !this.toggleable) && orderId == getBaseOrderId())
 				|| ((this.active || this.separateOnAndOff) && orderId == getOffOrderId());
 	}

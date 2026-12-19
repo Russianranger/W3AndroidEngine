@@ -27,6 +27,10 @@ public class ABActionAddSlowBuff implements ABSingleAction {
 	@Override
 	public void runAction(final CSimulation game, final CUnit caster, final Map<String, Object> localStore,
 			final int castId) {
+		final var theUnit = this.unit.callback(game, caster, localStore, castId);
+		if (theUnit == null) {
+			return;
+		}
 		War3ID alias = null;
 		boolean isLeveled = false;
 		boolean isShowIcon = true;
@@ -50,7 +54,7 @@ public class ABActionAddSlowBuff implements ABSingleAction {
 
 		ability.setIconShowing(isShowIcon);
 
-		this.unit.callback(game, caster, localStore, castId).add(game, ability);
+		theUnit.add(game, ability);
 		localStore.put(ABLocalStoreKeys.LASTADDEDBUFF, ability);
 	}
 

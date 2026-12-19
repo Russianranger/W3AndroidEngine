@@ -535,7 +535,7 @@ Android will not install the release over this copy, because it is signed with a
     <string name="game_map_problem_information">Map information missing</string>
     <string name="game_map_folder_up">Up one level</string>
     <string name="game_save_damaged">The saved game is damaged.</string>
-    <string name="game_save_other_version">Saved by another engine version.</string>
+    <string name="game_save_other_version">Saved by another version. Saves from older versions cannot be loaded.</string>
     <string name="game_save_other_scripts">Saved with other map scripts.</string>
     <string name="replay_none">No replays</string>
     <string name="replay_delete">Delete the replay \'%1$s\'?</string>

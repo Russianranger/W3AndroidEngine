@@ -17,6 +17,7 @@ import com.google.common.io.LittleEndianDataInputStream;
 
 /**
  * The object editor changes of a map and its campaign, read in the order the game applies them: map, skin, campaign.
+ * The art tables of a custom campaign come before them.
  */
 final class MapObjectChangesets {
 	final War3ObjectDataChangeset units = new War3ObjectDataChangeset('u');
@@ -39,6 +40,15 @@ final class MapObjectChangesets {
 			final WTS campaignWTS, final WarcraftData standardUnits, final WarcraftData standardItems)
 			throws IOException {
 		final MapObjectChangesets changesets = new MapObjectChangesets(dataSource, inlineWTS);
+		// The art of a custom campaign's objects (a Reforged campaign keeps it in its own skin tables) comes before
+		// the map's tables: a mission's own art for an object stays over the campaign's.
+		changesets.load(changesets.units, "war3campaignSkin.w3u", campaignWTS);
+		changesets.load(changesets.items, "war3campaignSkin.w3t", campaignWTS);
+		changesets.loadDoodads("war3campaignSkin.w3d", campaignWTS);
+		changesets.load(changesets.destructables, "war3campaignSkin.w3b", campaignWTS);
+		changesets.load(changesets.abilities, "war3campaignSkin.w3a", campaignWTS);
+		changesets.load(changesets.buffs, "war3campaignSkin.w3h", campaignWTS);
+		changesets.load(changesets.upgrades, "war3campaignSkin.w3q", campaignWTS);
 		if (changesets.load(changesets.units, "war3map.w3u", wts)) {
 			// push unit changes to items.... as a Reign of Chaos support...
 			changesets.moveItems(changesets.units.getOriginal(), changesets.items.getOriginal(), standardUnits,
@@ -55,6 +65,7 @@ final class MapObjectChangesets {
 		changesets.load(changesets.items, "war3mapSkin.w3t", wts);
 		changesets.load(changesets.items, "war3campaign.w3t", campaignWTS);
 		changesets.loadDoodads("war3map.w3d", wts);
+		changesets.loadDoodads("war3mapSkin.w3d", wts);
 		changesets.loadDoodads("war3campaign.w3d", campaignWTS);
 		changesets.load(changesets.destructables, "war3map.w3b", wts);
 		changesets.load(changesets.destructables, "war3mapSkin.w3b", wts);
