@@ -1,5 +1,6 @@
 package com.etheller.warsmash.viewer5;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -45,6 +46,13 @@ public abstract class Model<HANDLER extends ModelHandler> extends HandlerResourc
 	 * reading of it that fails now failed for want of memory or a moment of the storage, and is tried again.
 	 */
 	boolean loadedBefore;
+	/**
+	 * The last reading of the file failed for want of memory or of the storage, not because the file is bad: a model
+	 * that was never built is read again too, as one read before is, a few times.
+	 */
+	boolean readFailedForResources;
+	/** How many times a model never built is read again after its reading failed for want of memory. */
+	static final int MAX_FIRST_RELOADS = 5;
 	/** How many readings of the file again failed in a row, and from when the next may start. */
 	int failedReloads;
 	long reloadAtNanos;
@@ -229,9 +237,50 @@ public abstract class Model<HANDLER extends ModelHandler> extends HandlerResourc
 		return this.preparedFileBytes;
 	}
 
+	/** A read of the file from the storage that failed (not a file that is bad or missing). */
+	public static final class StorageReadFailure extends IOException {
+		private static final long serialVersionUID = 1L;
+
+		public StorageReadFailure(final IOException cause) {
+			super(cause);
+		}
+	}
+
+	/** Notes why a reading of the file failed: only for want of memory or a failed read of the storage it is tried again. */
+	protected final void noteReadFailure(final Throwable cause) {
+		this.readFailedForResources = (cause instanceof OutOfMemoryError) || (cause instanceof StorageReadFailure);
+	}
+
+	/**
+	 * Whether a failed reading of a model is tried again: a model read before always is; one never built only when it
+	 * failed for want of memory or of the storage and not too many times, so that a bad file ends as a failed model.
+	 */
+	static boolean retriesAfterFailure(final boolean ok, final boolean loadedBefore, final boolean failedForResources,
+			final int failedReloads, final boolean untouched) {
+		return !ok && untouched && (loadedBefore || (failedForResources && (failedReloads < MAX_FIRST_RELOADS)));
+	}
+
+	/**
+	 * Frees what a build that failed halfway made, so that the model can be read again from its file. Models that
+	 * cannot say so are not retried after a failed build.
+	 */
+	protected void resetBuilt() {
+	}
+
+	/** A reading that ran out of memory on the thread of the game: freed and left to be read again. */
+	final void memoryRanOut() {
+		failedForMemory();
+	}
+
+	protected final void failedForMemory() {
+		resetBuilt();
+		this.readFailedForResources = true;
+	}
+
 	/** Whether a reading of the file that failed leaves the model to be read again, see {@link #loadedBefore}. */
 	boolean loadsAgainAfterFailure() {
-		return !this.ok && this.loadedBefore && isUntouched();
+		return retriesAfterFailure(this.ok, this.loadedBefore, this.readFailedForResources, this.failedReloads,
+				isUntouched());
 	}
 
 	/**
@@ -240,6 +289,7 @@ public abstract class Model<HANDLER extends ModelHandler> extends HandlerResourc
 	 */
 	void waitToLoadAgain(final long nowNanos) {
 		this.preparedFileBytes = 0;
+		this.readFailedForResources = false;
 		this.built = false;
 		this.waitingLoaded = 0;
 		this.buildNanos = 0;

@@ -20,6 +20,7 @@ import com.etheller.warsmash.util.StreamBytes;
 
 import com.etheller.warsmash.util.Log;
 import com.etheller.warsmash.viewer5.Model;
+import com.etheller.warsmash.viewer5.ModelLoadFault;
 import com.etheller.warsmash.viewer5.ModelInstance;
 import com.etheller.warsmash.viewer5.ModelViewer;
 import com.etheller.warsmash.viewer5.PathSolver;
@@ -413,7 +414,7 @@ public class MdxModel extends com.etheller.warsmash.viewer5.Model<MdxHandler> {
 				read = StreamBytes.readAll(src);
 			}
 			catch (final IOException e) {
-				final IOException failure = e;
+				final IOException failure = new StorageReadFailure(e);
 				this.preparation = new FutureTask<>(() -> {
 					throw failure;
 				});
@@ -423,6 +424,7 @@ public class MdxModel extends com.etheller.warsmash.viewer5.Model<MdxHandler> {
 		}
 		final byte[] bytes = read;
 		this.preparation = new FutureTask<>(() -> {
+			ModelLoadFault.check(this.fetchUrl);
 			final MdlxModel parser;
 			if (bytes != null) {
 				setPreparedFileBytes(bytes.length);
@@ -519,6 +521,7 @@ public class MdxModel extends com.etheller.warsmash.viewer5.Model<MdxHandler> {
 			}
 			catch (final ExecutionException e) {
 				this.loaded = true;
+				noteReadFailure(e.getCause());
 				error(new IllegalStateException("Unable to load data: " + this.fetchUrl, e.getCause()));
 				return true;
 			}
@@ -530,10 +533,19 @@ public class MdxModel extends com.etheller.warsmash.viewer5.Model<MdxHandler> {
 			this.loaded = true;
 			this.arrayPool = new ArrayPool();
 			this.buildStarted = true;
-			this.build = new Build(prepared.parser, prepared.geometry, prepared.textureSources, true);
+			try {
+				this.build = new Build(prepared.parser, prepared.geometry, prepared.textureSources, true);
+			}
+			catch (final OutOfMemoryError e) {
+				prepared.geometry.dispose();
+				this.arrayPool = null;
+				failBuildForMemory(e);
+				return true;
+			}
 		}
 		final Build build = this.build;
 		try {
+			ModelLoadFault.checkBuild(this.fetchUrl);
 			if (!build.run(endNanos)) {
 				return false;
 			}
@@ -549,10 +561,78 @@ public class MdxModel extends com.etheller.warsmash.viewer5.Model<MdxHandler> {
 			this.arrayPool = null;
 			error(e);
 		}
+		catch (final OutOfMemoryError e) {
+			build.discard();
+			this.build = null;
+			this.arrayPool = null;
+			failBuildForMemory(e);
+		}
 		return true;
 	}
 
+	/** A build that ran out of memory: what it made is freed, and the model is read again from its file later. */
+	private void failBuildForMemory(final OutOfMemoryError e) {
+		error(new IllegalStateException("Out of memory building: " + this.fetchUrl, e));
+		failedForMemory();
+	}
+
+	@Override
+	protected void resetBuilt() {
+		if (this.arrayBuffer != 0) {
+			this.viewer.gl.glDeleteBuffer(this.arrayBuffer);
+			this.arrayBuffer = 0;
+		}
+		if (this.elementBuffer != 0) {
+			this.viewer.gl.glDeleteBuffer(this.elementBuffer);
+			this.elementBuffer = 0;
+		}
+		for (int i = 0; i < this.shadowMeshes.length; i++) {
+			if (this.shadowMeshes[i] != null) {
+				this.shadowMeshes[i].dispose(this.viewer.gl);
+				this.shadowMeshes[i] = null;
+			}
+			this.shadowMeshBuilt[i] = false;
+		}
+		this.sequences = new ArrayList<>();
+		this.globalSequences = new ArrayList<>();
+		this.materials = new ArrayList<>();
+		this.layers = new ArrayList<>();
+		this.replaceables = new ArrayList<>();
+		this.textures = new ArrayList<>();
+		this.textureAnimations = new ArrayList<>();
+		this.geosets = new ArrayList<>();
+		this.geosetAnimations = new ArrayList<>();
+		this.bones = new ArrayList<>();
+		this.lights = new ArrayList<>();
+		this.helpers = new ArrayList<>();
+		this.attachments = new ArrayList<>();
+		this.pivotPoints = new ArrayList<>();
+		this.particleEmitters = new ArrayList<>();
+		this.particleEmitters2 = new ArrayList<>();
+		this.ribbonEmitters = new ArrayList<>();
+		this.cameras = new ArrayList<>();
+		this.eventObjects = new ArrayList<>();
+		this.collisionShapes = new ArrayList<>();
+		this.batches = new ArrayList<>();
+		this.genericObjects = new ArrayList<>();
+		this.sortedGenericObjects = new ArrayList<>();
+		this.hierarchy = new ArrayList<>();
+		this.opaqueGroups = new ArrayList<>();
+		this.translucentGroups = new ArrayList<>();
+		this.simpleGroups = new ArrayList<>();
+		this.nodeIndexByObjectId = new int[0];
+		this.standingPoints = null;
+		this.standReach = null;
+		this.sequenceIntervals = null;
+		this.meshAlphaStatic = 0;
+		this.keyStore = null;
+		this.build = null;
+		this.arrayPool = null;
+		this.buildStarted = false;
+	}
+
 	public void load(final Object bufferOrParser) throws IOException {
+		ModelLoadFault.check(this.fetchUrl);
 		this.arrayPool = new ArrayPool();
 		Build build = null;
 		boolean built = false;

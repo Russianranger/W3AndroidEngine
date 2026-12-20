@@ -215,6 +215,28 @@ public final class DataFolderCheck {
 		return detect(new File(path)) != Kind.NONE;
 	}
 
+	/**
+	 * The first file a game needs that the main data source, a folder of extracted or prepared files, lacks, as its path
+	 * inside the game data ("Scripts\\common.j"); null when the data is whole, is an installed game or is not a folder.
+	 * Data whose files were moved or removed after it was chosen fails on every map, so this is asked before a game.
+	 */
+	public static String missingGameFile(final Element dataSources) {
+		if ((dataSources == null) || !"Folder".equalsIgnoreCase(dataSources.getField("Type00"))) {
+			return null;
+		}
+		String path = dataSources.getField("Path00");
+		if ((path.length() > 1) && path.startsWith("\"") && path.endsWith("\"")) {
+			path = path.substring(1, path.length() - 1);
+		}
+		final File folder = new File(path);
+		final Kind kind = detect(folder);
+		if ((kind != Kind.FOLDER) && (kind != Kind.LOCAL_FILES)) {
+			return null;
+		}
+		final List<DataContentCheck.Problem> problems = DataContentCheck.check(kind, folder);
+		return DataContentCheck.blocksLauncher(problems) ? DataContentCheck.missingRequiredFile(kind, folder) : null;
+	}
+
 	public static String dataSourcesSection(final Kind kind, final File chosenFolder, final File... extraFolders) {
 		final File dataFolder = GamePointer.resolve(chosenFolder);
 		final List<String> lines = new ArrayList<>();

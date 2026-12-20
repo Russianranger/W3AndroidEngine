@@ -377,6 +377,7 @@ final class MapViewerUnits {
 		viewer.unitToRenderPeer.put(unit, renderUnit);
 		viewer.widgets.add(renderUnit);
 		viewer.units.add(renderUnit);
+		renderUnitType.prioritizeModels();
 		final float[] vertexColor = unit.getVertexColor();
 		if (vertexColor != null) {
 			renderUnit.setVertexColoring(viewer, vertexColor[0], vertexColor[1], vertexColor[2], vertexColor[3]);

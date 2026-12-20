@@ -51,7 +51,12 @@ public final class DataContentCheck {
 	 * command texts. Without one of them the launcher art step or the first map fails.
 	 */
 	private static final String[] REQUIRED = { "Scripts\\common.j", "Scripts\\Blizzard.j", "UI\\war3skins.txt",
-		"UI\\MiscData.txt", "Units\\CommandFunc.txt", "Units\\CommandStrings.txt" };
+		"UI\\MiscData.txt", "Units\\CommandFunc.txt", "Units\\CommandStrings.txt",
+		// One file of the base archive and two of the last patch of a version: game data extracted without that
+		// archive or patch lacks them, and then fails on the first map (a terrain model) or in the menu (a minimap
+		// texture); a texture is also found as .dds or .tga.
+		"Units\\Human\\Footman\\Footman.mdx", "UI\\MiniMap\\minimap-gold-entangled.blp",
+		"UI\\MiniMap\\minimap-gold-haunted.blp" };
 	private static final String DEFAULT_CAMPAIGN_FILE = "UI\\CampaignInfo.txt";
 	/** The stock melee maps are named "(2)Name.w3x" by their player count; a map kept unpacked is a folder of that name. */
 	private static final Pattern MELEE_MAP = Pattern
@@ -135,11 +140,22 @@ public final class DataContentCheck {
 
 	public static String missingRequiredFile(final DataSource data) {
 		for (final String path : REQUIRED) {
-			if (!data.has(path)) {
+			if (!hasRequired(data, path)) {
 				return path;
 			}
 		}
 		return null;
+	}
+
+	private static boolean hasRequired(final DataSource data, final String path) {
+		if (data.has(path)) {
+			return true;
+		}
+		if (path.endsWith(".blp")) {
+			final String base = path.substring(0, path.length() - 4);
+			return data.has(base + ".dds") || data.has(base + ".tga");
+		}
+		return false;
 	}
 
 	/**
@@ -191,7 +207,7 @@ public final class DataContentCheck {
 			}
 		}
 		for (final String path : REQUIRED) {
-			if (!data.has(path) && !isScript(path)) {
+			if (!hasRequired(data, path) && !isScript(path)) {
 				problems.add(Problem.REQUIRED_FILES);
 				break;
 			}

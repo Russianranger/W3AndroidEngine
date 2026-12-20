@@ -495,6 +495,8 @@ public class SplatModel implements Comparable<SplatModel> {
 						final float[] vertexToUpdate = this.vertices.get(vertexIndex);
 						vertexToUpdate[0] = x;
 						vertexToUpdate[1] = y;
+						// hiding cleared the height above the ground as well
+						vertexToUpdate[2] = this.locs[4];
 						final float[] uvItem = this.uvs.get(vertexIndex);
 						uvItem[0] = (x - x0) / this.uvXScale;
 						uvItem[1] = 1.0f - ((y - y0) / this.uvYScale);
@@ -506,6 +508,7 @@ public class SplatModel implements Comparable<SplatModel> {
 					final float[] vertexToUpdate = this.vertices.get(vertexIndex);
 					vertexToUpdate[0] = x;
 					vertexToUpdate[1] = y;
+					vertexToUpdate[2] = this.locs[4];
 					final float[] uvItem = this.uvs.get(vertexIndex);
 					uvItem[0] = (x - x0) / this.uvXScale;
 					uvItem[1] = 1.0f - ((y - y0) / this.uvYScale);

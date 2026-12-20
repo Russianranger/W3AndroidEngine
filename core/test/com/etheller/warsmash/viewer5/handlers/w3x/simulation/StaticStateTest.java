@@ -111,8 +111,10 @@ class StaticStateTest {
 			"interpreter.JassLexer#channelNames", "interpreter.JassLexer#modeNames",
 			// Shared immutable small script integers.
 			"interpreter.ast.value.IntegerJassValue#CACHE",
-			// Parses of script files, which nothing changes; a game defines them in its own program.
-			"interpreter.ast.util.JassParseCache#ENTRIES",
+			// Parses and the compiled form of script files, which nothing changes; a game makes its own program of them.
+			"interpreter.ast.util.JassParseCache#ENTRIES", "interpreter.ast.util.JassParseCache#compiled",
+			// Classes of script instructions that fit any program.
+			"interpreter.ast.util.CompiledScripts#PROGRAM_INDEPENDENT",
 			// What the saved games list shows of saves that failed to load.
 			"save.SavedGame#FAILED_LOADS", "save.SavedGame#unreportedFailure", "save.SavedGame#CHECKED",
 			// Saving and loading: what is known of classes and of script functions, and the size the last save needed.
@@ -274,7 +276,7 @@ class StaticStateTest {
 			// starts; scratch of the render thread; the open resource scopes of the screens.
 			"core.GammaOverlay#frame", "core.GammaOverlay#shader", "core.GammaOverlay#shaderFailed",
 			"core.GammaOverlay#context", "core.GammaOverlay#generation",
-			"core.viewer5.RenderScaler#currentTarget", "core.util.FrameLimiter#maxFps", "core.util.FrameLimiter#deadline", "core.util.DisplayRateHint$Holder#installed",
+			"core.viewer5.ModelLoadFault#PARTS", "core.viewer5.ModelLoadFault#BUILD_PARTS", "core.viewer5.ModelLoadFault#FAILED", "core.viewer5.RenderScaler#currentTarget", "core.util.FrameLimiter#maxFps", "core.util.FrameLimiter#deadline", "core.util.DisplayRateHint$Holder#installed",
 			"core.util.GraphicsContext#generation", "core.parsers.fdf.DynamicFontGeneratorHolder#POOL",
 			"core.parsers.fdf.FontGeneratorHolder#LIVE", "core.parsers.fdf.GlyphFallbackFont#ANDROID_FONTS",
 			"core.parsers.fdf.GlyphFallbackFont#files", "core.parsers.fdf.GlyphFallbackFont#OPENED",

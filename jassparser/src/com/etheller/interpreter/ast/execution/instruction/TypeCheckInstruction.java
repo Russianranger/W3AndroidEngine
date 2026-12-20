@@ -14,6 +14,10 @@ public class TypeCheckInstruction implements JassInstruction {
 		this.type = type;
 	}
 
+	public JassType getType() {
+		return this.type;
+	}
+
 	@Override
 	public void run(final JassThread thread) {
 		final JassValue value = thread.stackFrame.peek();

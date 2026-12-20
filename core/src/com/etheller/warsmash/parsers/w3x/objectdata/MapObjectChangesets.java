@@ -16,8 +16,8 @@ import com.google.common.io.CountingInputStream;
 import com.google.common.io.LittleEndianDataInputStream;
 
 /**
- * The object editor changes of a map and its campaign, read in the order the game applies them: map, skin, campaign.
- * The art tables of a custom campaign come before them.
+ * The object editor changes of a map and its campaign: the campaign's tables first, the map's over them. The art tables
+ * of a custom campaign come before all of them.
  */
 final class MapObjectChangesets {
 	final War3ObjectDataChangeset units = new War3ObjectDataChangeset('u');
@@ -49,7 +49,18 @@ final class MapObjectChangesets {
 		changesets.load(changesets.abilities, "war3campaignSkin.w3a", campaignWTS);
 		changesets.load(changesets.buffs, "war3campaignSkin.w3h", campaignWTS);
 		changesets.load(changesets.upgrades, "war3campaignSkin.w3q", campaignWTS);
-		if (changesets.load(changesets.units, "war3map.w3u", wts)) {
+		// The campaign's own tables are the base of all its missions: a mission's tables, read after them, change
+		// only the fields they set (a campaign lists every unit of every faction on a building, the mission keeps the
+		// ones its player trains).
+		final boolean campaignUnits = changesets.load(changesets.units, "war3campaign.w3u", campaignWTS);
+		changesets.load(changesets.items, "war3campaign.w3t", campaignWTS);
+		changesets.loadDoodads("war3campaign.w3d", campaignWTS);
+		changesets.load(changesets.destructables, "war3campaign.w3b", campaignWTS);
+		changesets.load(changesets.abilities, "war3campaign.w3a", campaignWTS);
+		changesets.load(changesets.buffs, "war3campaign.w3h", campaignWTS);
+		changesets.load(changesets.upgrades, "war3campaign.w3q", campaignWTS);
+		final boolean mapUnits = changesets.load(changesets.units, "war3map.w3u", wts);
+		if (campaignUnits || mapUnits) {
 			// push unit changes to items.... as a Reign of Chaos support...
 			changesets.moveItems(changesets.units.getOriginal(), changesets.items.getOriginal(), standardUnits,
 					standardItems);
@@ -57,28 +68,21 @@ final class MapObjectChangesets {
 					standardItems);
 		}
 		changesets.load(changesets.units, "war3mapSkin.w3u", wts);
-		changesets.load(changesets.units, "war3campaign.w3u", campaignWTS);
 		// ================== REMOVE LATER =====================
 		changesets.load(changesets.units, "war3mod.w3u", wts);
 		// =====================================================
 		changesets.load(changesets.items, "war3map.w3t", wts);
 		changesets.load(changesets.items, "war3mapSkin.w3t", wts);
-		changesets.load(changesets.items, "war3campaign.w3t", campaignWTS);
 		changesets.loadDoodads("war3map.w3d", wts);
 		changesets.loadDoodads("war3mapSkin.w3d", wts);
-		changesets.loadDoodads("war3campaign.w3d", campaignWTS);
 		changesets.load(changesets.destructables, "war3map.w3b", wts);
 		changesets.load(changesets.destructables, "war3mapSkin.w3b", wts);
-		changesets.load(changesets.destructables, "war3campaign.w3b", campaignWTS);
 		changesets.load(changesets.abilities, "war3map.w3a", wts);
 		changesets.load(changesets.abilities, "war3mapSkin.w3a", wts);
-		changesets.load(changesets.abilities, "war3campaign.w3a", campaignWTS);
 		changesets.load(changesets.buffs, "war3map.w3h", wts);
 		changesets.load(changesets.buffs, "war3mapSkin.w3h", wts);
-		changesets.load(changesets.buffs, "war3campaign.w3h", campaignWTS);
 		changesets.load(changesets.upgrades, "war3map.w3q", wts);
 		changesets.load(changesets.upgrades, "war3mapSkin.w3q", wts);
-		changesets.load(changesets.upgrades, "war3campaign.w3q", campaignWTS);
 		return changesets;
 	}
 

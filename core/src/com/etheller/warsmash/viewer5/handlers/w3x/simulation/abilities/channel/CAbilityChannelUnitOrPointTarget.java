@@ -42,7 +42,7 @@ public class CAbilityChannelUnitOrPointTarget extends CAbilityUnitOrPointTargetS
 	@Override
 	protected void innerCheckCanTarget(final CSimulation game, final CUnit unit, final int orderId,
 			final AbilityPointTarget target, final AbilityTargetCheckReceiver<AbilityPointTarget> receiver) {
-		if (game.getAbilityData().isChannelPointOrderRefused(this.spell.getBaseOrderId())) {
+		if (game.isChannelPointOrderRefused(this.spell.getBaseOrderId())) {
 			receiver.orderIdNotAccepted();
 			return;
 		}
@@ -64,6 +64,7 @@ public class CAbilityChannelUnitOrPointTarget extends CAbilityUnitOrPointTargetS
 
 	@Override
 	public boolean doEffect(final CSimulation simulation, final CUnit caster, final AbilityTarget target) {
+		this.spell.showCastArt(simulation, caster, this, target);
 		return this.spell.begin(simulation, caster, this);
 	}
 

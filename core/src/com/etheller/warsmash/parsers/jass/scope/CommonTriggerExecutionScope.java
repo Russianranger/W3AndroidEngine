@@ -327,6 +327,13 @@ public class CommonTriggerExecutionScope extends TriggerExecutionScope implement
 		return this.triggeringPlayer;
 	}
 
+	/** Measured on 1.29: every unit event of a player has that player as its triggering player. */
+	public void defaultTriggeringPlayer(final CPlayerJass player) {
+		if (this.triggeringPlayer == null) {
+			this.triggeringPlayer = player;
+		}
+	}
+
 	/**
 	 * Whether this script runs for the click of a dialog button that another player than the local one made. A click
 	 * runs the map's triggers on every machine, but leaving the game is what only the clicking player's machine does.

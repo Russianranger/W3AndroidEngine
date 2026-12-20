@@ -445,6 +445,8 @@ O Android não instalará a versão oficial sobre esta cópia, pois ela é assin
     <string name="game_closed_line">Inicie-o novamente; o último salvamento automático está em Carregar Jogo Salvo.</string>
     <string name="game_closed_plain">Inicie-o novamente.</string>
     <string name="game_not_started">Não foi possível iniciar o jogo.</string>
+    <string name="game_not_started_data">Os arquivos do jogo não foram encontrados no local definido nas Opções. Escolha a pasta do jogo novamente: Opções, Dev, Dados do jogo, Alterar.</string>
+    <string name="game_not_started_plain">Verifique a pasta do jogo nas Opções (Dev, Dados do jogo) e tente de novo. Se continuar falhando, crie um relatório de bug com o botão abaixo.</string>
     <string name="game_map_unreadable">Não foi possível ler o mapa.</string>
     <string name="map_issue_lua">Este mapa usa um script Lua, e a biblioteca Lua não está disponível neste sistema.</string>
     <string name="map_issue_no_script">Este mapa não tem script e não pode ser jogado.</string>
@@ -761,6 +763,7 @@ O Android não instalará a versão oficial sobre esta cópia, pois ela é assin
     <string name="lan_launch_failed">Não foi possível iniciar o jogo.</string>
     <string name="lan_slot_open">Aberto</string>
     <string name="lan_slot_closed">Fechado</string>
+    <string name="lan_slot_take">Ocupar esta vaga</string>
     <string name="build_debug">Versão de depuração</string>
     <string name="build_not_official">Não é uma versão oficial</string>
     <string name="build_not_official_notice">Não é uma versão oficial – obtenha-a em %1$s</string>
@@ -983,7 +986,7 @@ O Android não instalará a versão oficial sobre esta cópia, pois ela é assin
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">O herói volta ao inimigo que foi mandado atacar; Alcance é até onde o botão Atacar procura; arraste a partir de uma habilidade para mirá-la com a roda</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@ O Android não instalará a versão oficial sobre esta cópia, pois ela é assin
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Roda de habilidade</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

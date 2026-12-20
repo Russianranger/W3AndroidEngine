@@ -350,7 +350,7 @@ public class MeleeUIMinimap {
 				final boolean hero = simUnit.isHero();
 				addUnitIcon(unit.getMinimapLandmarkKind(), simUnit.isUsesAltMinimapIcon(), simUnit.isBuilding(), hero,
 						hero && !player.hasAlliance(fakePlayerIndex, CAllianceType.PASSIVE), simUnit, fakePlayerIndex,
-						this.allyColorFilter == null ? null
+						game.getPlayer(fakePlayerIndex).getColor(), this.allyColorFilter == null ? null
 								: this.allyColorFilter.minimapColor(game, player.getId(), fakePlayerIndex),
 						game.isNeutralAggressive(fakePlayerIndex), player.hasAlliance(fakePlayerIndex, CAllianceType.PASSIVE),
 						unit.location[0], unit.location[1], player.getId(), 1f);
@@ -363,7 +363,7 @@ public class MeleeUIMinimap {
 				final boolean hero = ghost.getUnit().isHero();
 				addUnitIcon(ghost.getMinimapLandmarkKind(), ghost.isUsesAltMinimapIcon(), true, hero,
 						hero && !player.hasAlliance(fakePlayerIndex, CAllianceType.PASSIVE), ghost.getUnit(),
-						fakePlayerIndex,
+						fakePlayerIndex, game.getPlayer(fakePlayerIndex).getColor(),
 						this.allyColorFilter == null ? null
 								: this.allyColorFilter.minimapColor(game, player.getId(), fakePlayerIndex),
 						game.isNeutralAggressive(fakePlayerIndex), player.hasAlliance(fakePlayerIndex, CAllianceType.PASSIVE),
@@ -396,7 +396,7 @@ public class MeleeUIMinimap {
 				addUnitIcon(unit.getMinimapLandmarkKind(), (flags & UnitFrameState.ALT_MINIMAP_ICON) != 0,
 						(flags & UnitFrameState.BUILDING) != 0, hero,
 						hero && (((passiveWithLocal >>> fakePlayerIndex) & 1) == 0), simUnit, fakePlayerIndex,
-						this.allyColorFilter == null ? null
+						teamColorOf(ui, fakePlayerIndex), this.allyColorFilter == null ? null
 								: this.allyColorFilter.minimapColorOfRelation(frameUnits.relation[row]),
 						((ui.neutralAggressiveMask >>> fakePlayerIndex) & 1) != 0,
 						((passiveWithLocal >>> fakePlayerIndex) & 1) != 0, unit.location[0], unit.location[1],
@@ -409,7 +409,7 @@ public class MeleeUIMinimap {
 				// A ghost is a building, which is never a hero.
 				final int fakePlayerIndex = ghost.getFakePlayerIndex();
 				addUnitIcon(ghost.getMinimapLandmarkKind(), ghost.isUsesAltMinimapIcon(), true, false, false, null,
-						fakePlayerIndex,
+						fakePlayerIndex, teamColorOf(ui, fakePlayerIndex),
 						this.allyColorFilter == null ? null
 								: this.allyColorFilter.minimapColorOfRelation(
 										AllyColorFilter.relation(ui, localPlayer, fakePlayerIndex)),
@@ -464,9 +464,15 @@ public class MeleeUIMinimap {
 		}
 	}
 
+	/** The colour a player's dots have: the player's colour, which a map or the lobby can set apart from its slot. */
+	private static int teamColorOf(final UiFrameState ui, final int player) {
+		final int color = ui.playerColor[player];
+		return color >= 0 ? color : player;
+	}
+
 	private void addUnitIcon(final int landmarkKind, final boolean usesAltIcon, final boolean building,
 			final boolean hero, final boolean hostileHero, final CUnit heroUnit, final int fakePlayerIndex,
-			final float[] filteredColor, final boolean creep, final boolean alliedWithTeam, final float x, final float y,
+			final int teamColor, final float[] filteredColor, final boolean creep, final boolean alliedWithTeam, final float x, final float y,
 			final int localPlayer, final float shade) {
 		int dimensions = 4;
 		float red = 1f;
@@ -525,7 +531,7 @@ public class MeleeUIMinimap {
 				blue = creepColor[2];
 			}
 			else {
-				minimapIcon = this.teamColors[fakePlayerIndex];
+				minimapIcon = this.teamColors[Math.floorMod(teamColor, this.teamColors.length)];
 			}
 			red *= shade;
 			green *= shade;

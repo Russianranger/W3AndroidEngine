@@ -445,6 +445,8 @@ Android installiert die Release-Version nicht über diese Kopie, weil sie mit ei
     <string name="game_closed_line">Starte es erneut; der letzte automatische Spielstand ist unter „Gespeichertes Spiel laden“.</string>
     <string name="game_closed_plain">Starte es erneut.</string>
     <string name="game_not_started">Das Spiel konnte nicht gestartet werden.</string>
+    <string name="game_not_started_data">Die Spieldateien wurden am in den Optionen eingestellten Ort nicht gefunden. Wähle den Spielordner erneut: Optionen, Dev, Spieldaten, Ändern.</string>
+    <string name="game_not_started_plain">Prüfe den Spielordner in den Optionen (Dev, Spieldaten) und versuche es erneut. Schlägt es weiter fehl, erstelle mit der Schaltfläche unten einen Fehlerbericht.</string>
     <string name="game_map_unreadable">Die Karte konnte nicht gelesen werden.</string>
     <string name="map_issue_lua">Diese Karte verwendet ein Lua-Skript, und die Lua-Bibliothek ist auf diesem System nicht verfügbar.</string>
     <string name="map_issue_no_script">Diese Karte hat kein Skript und kann nicht gespielt werden.</string>
@@ -761,6 +763,7 @@ Android installiert die Release-Version nicht über diese Kopie, weil sie mit ei
     <string name="lan_launch_failed">Das Spiel konnte nicht gestartet werden.</string>
     <string name="lan_slot_open">Offen</string>
     <string name="lan_slot_closed">Geschlossen</string>
+    <string name="lan_slot_take">Diesen Platz nehmen</string>
     <string name="build_debug">Debug-Build</string>
     <string name="build_not_official">Keine offizielle Version</string>
     <string name="build_not_official_notice">Keine offizielle Version – lade sie von %1$s</string>
@@ -983,7 +986,7 @@ Android installiert die Release-Version nicht über diese Kopie, weil sie mit ei
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">Der Held kehrt zu dem Gegner zurück, den er angreifen sollte; Reichweite ist, wie weit die Angriffstaste sucht; von einer Fähigkeit aus ziehen zielt mit dem Zauberrad</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@ Android installiert die Release-Version nicht über diese Kopie, weil sie mit ei
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Zauberrad</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

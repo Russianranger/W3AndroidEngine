@@ -115,6 +115,7 @@ final class MenuSkirmish {
 					}
 					catch (final IOException e) {
 						Log.error(e);
+						MenuSkirmish.this.menu.noteStartFailure(e);
 					}
 				}
 			}

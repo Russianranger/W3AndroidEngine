@@ -445,6 +445,8 @@ Android will not install the release over this copy, because it is signed with a
     <string name="game_closed_line">Start it again; the last autosave is in Load Saved Game.</string>
     <string name="game_closed_plain">Start it again.</string>
     <string name="game_not_started">The game could not be started.</string>
+    <string name="game_not_started_data">The game files were not found at the place set in Options. Choose the game folder again: Options, Dev, Game data, Change.</string>
+    <string name="game_not_started_plain">Check the game folder in Options (Dev, Game data), then try again. If it still fails, make a bug report with the button below.</string>
     <string name="game_map_unreadable">The map could not be read.</string>
     <string name="map_issue_lua">This map uses a Lua script, and the Lua library is not available on this system.</string>
     <string name="map_issue_no_script">This map has no script and cannot be played.</string>
@@ -763,6 +765,7 @@ Android will not install the release over this copy, because it is signed with a
     <string name="lan_launch_failed">The game could not be started.</string>
     <string name="lan_slot_open">Open</string>
     <string name="lan_slot_closed">Closed</string>
+    <string name="lan_slot_take">Take this slot</string>
     <string name="build_debug">Debug build</string>
     <string name="build_not_official">Not an official release</string>
     <string name="build_not_official_notice">Not an official release – get it from %1$s</string>
@@ -985,7 +988,7 @@ Android will not install the release over this copy, because it is signed with a
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks; drag from a skill to aim it with the wheel</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1002,6 +1005,7 @@ Android will not install the release over this copy, because it is signed with a
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Skill wheel</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

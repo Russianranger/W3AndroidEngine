@@ -384,7 +384,7 @@ class HeroArenaRosterTest {
 		assertNull(slot.type);
 		assertNull(slot.heroName);
 		assertTrue(slot.dead);
-		assertEquals(41, slot.reviveSeconds);
+		assertEquals(41, slot.reviveSeconds, "whole seconds cut off, as the timer window shows them");
 		assertFalse(slot.approximate);
 	}
 
@@ -452,7 +452,7 @@ class HeroArenaRosterTest {
 	}
 
 	@Test
-	void aTimeLearnedFromARevivalOfTheSameLevelShowsAsAGuessWithATilde() {
+	void aTimeNobodyCountedIsNeverGuessedFromEarlierRevivals() {
 		final Game game = fiveAgainstFive();
 		final HeroArenaRoster.Hero first = game.heroes.get(1).get(0);
 		first.level = 6;
@@ -460,7 +460,6 @@ class HeroArenaRosterTest {
 		first.deathTick = 1000;
 		game.tick = 1000;
 		final HeroArenaRoster roster = pass(new HeroArenaRoster(), game);
-		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(1).reviveSeconds, "no revival seen yet");
 		game.tick = 1000 + 600;
 		first.dead = false;
 		pass(roster, game);
@@ -470,69 +469,9 @@ class HeroArenaRosterTest {
 		second.deathTick = 5000;
 		game.tick = 5000 + 200;
 		pass(roster, game);
-		assertEquals(20, roster.ally(2).reviveSeconds, "600 turns of 0.05 s took 30 s, 10 s have passed");
-		assertTrue(roster.ally(2).approximate);
-		// Another level has taught nothing.
-		second.level = 7;
-		pass(roster, game);
-		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(2).reviveSeconds);
-	}
-
-	@Test
-	void aLearnedTimeThatHasRunOutShowsNoNumber() {
-		final Game game = fiveAgainstFive();
-		final HeroArenaRoster.Hero first = game.heroes.get(1).get(0);
-		first.dead = true;
-		first.deathTick = 100;
-		game.tick = 100;
-		final HeroArenaRoster roster = pass(new HeroArenaRoster(), game);
-		game.tick = 400;
-		first.dead = false;
-		pass(roster, game);
-		first.dead = true;
-		first.deathTick = 1000;
-		game.tick = 1000 + 300;
-		pass(roster, game);
-		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(1).reviveSeconds);
-		assertTrue(roster.ally(1).dead);
-	}
-
-	@Test
-	void aRebornHeroThatReturnsAtOnceTeachesNoRevivalTime() {
-		final Game game = fiveAgainstFive();
-		final HeroArenaRoster.Hero hero = game.heroes.get(1).get(0);
-		hero.dead = true;
-		hero.deathTick = 100;
-		game.tick = 100;
-		final HeroArenaRoster roster = pass(new HeroArenaRoster(), game);
-		game.tick = 130;
-		hero.dead = false;
-		pass(roster, game);
-		hero.dead = true;
-		hero.deathTick = 200;
-		game.tick = 200;
-		pass(roster, game);
-		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(1).reviveSeconds);
-	}
-
-	@Test
-	void aDeadHeroTheMapRemovesTeachesNothingAndTheNewOneIsAlive() {
-		final Game game = fiveAgainstFive();
-		final HeroArenaRoster.Hero old = game.heroes.get(1).get(0);
-		old.dead = true;
-		old.deathTick = 100;
-		game.tick = 100;
-		final HeroArenaRoster roster = pass(new HeroArenaRoster(), game);
-		game.heroes.get(1).clear();
-		game.tick = 900;
-		game.hero(1, 999, "Replacement", 1);
-		pass(roster, game);
-		assertFalse(roster.ally(1).dead);
-		old.level = 1;
-		game.heroes.get(2).get(0).dead = true;
-		game.heroes.get(2).get(0).deathTick = 900;
-		pass(roster, game);
-		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(2).reviveSeconds);
+		assertEquals(HeroArenaRoster.NO_TIME, roster.ally(2).reviveSeconds, "same level, no timer: no number");
+		assertTrue(roster.ally(2).dead);
+		assertFalse(roster.ally(2).approximate);
 	}
 
 	@Test

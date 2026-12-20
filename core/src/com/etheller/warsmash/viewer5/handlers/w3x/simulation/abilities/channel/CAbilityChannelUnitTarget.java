@@ -42,6 +42,7 @@ public class CAbilityChannelUnitTarget extends CAbilityTargetSpellBase implement
 
 	@Override
 	public boolean doEffect(final CSimulation simulation, final CUnit caster, final AbilityTarget target) {
+		this.spell.showCastArt(simulation, caster, this, target);
 		return this.spell.begin(simulation, caster, this);
 	}
 

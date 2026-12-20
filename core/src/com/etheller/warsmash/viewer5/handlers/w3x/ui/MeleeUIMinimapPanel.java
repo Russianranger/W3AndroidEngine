@@ -125,7 +125,7 @@ final class MeleeUIMinimapPanel {
 		else if (war3MapViewer.dataSource.has("war3mapMap.blp")) {
 			minimapTexture = ImageUtils.getAnyExtensionTexture(war3MapViewer.dataSource, "war3mapMap.blp");
 		}
-		final Texture[] teamColors = new Texture[this.ui.war3MapViewer.getGameData().getMaxPlayers()];
+		final Texture[] teamColors = new Texture[Math.max(this.ui.war3MapViewer.getGameData().getMaxPlayers(), 28)];
 		for (int i = 0; i < teamColors.length; i++) {
 			teamColors[i] = ImageUtils.getAnyExtensionTexture(war3MapViewer.dataSource,
 					ReplaceableIds.getTeamTexturePath(war3MapViewer.dataSource, 1, i));

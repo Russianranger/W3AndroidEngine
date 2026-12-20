@@ -87,6 +87,7 @@ final class MenuMapStart {
 	 * without it the map's folder tells.
 	 */
 	static final String CAMPAIGN_GAME_PROPERTY = "warsmash.campaignGame";
+	private static final String OUT_OF_MEMORY = "Not enough memory to load this map.";
 	/** Shown only when a failure gave no reason at all. */
 	private static final String MAP_LOAD_ERROR = "The map could not be started.";
 	/** The part of the loading bar the game screen's setup takes when no tap comes between. */
@@ -140,9 +141,13 @@ final class MenuMapStart {
 	 * cannot open.
 	 */
 	private void mapLoadFailed(final String mapFilename, final Exception cause) {
+		mapLoadFailed(mapFilename, cause, GameResult.describeFailure(cause));
+	}
+
+	private void mapLoadFailed(final String mapFilename, final Throwable cause, final String reason) {
 		Log.error("Unable to load the map " + mapFilename + ":");
 		Log.error(cause);
-		this.mapLoadFailureReason = GameResult.describeFailure(cause);
+		this.mapLoadFailureReason = reason;
 		this.mapLoadFailureIssue = MapIssue.ofFailure(cause);
 		if (this.loadingMap != null) {
 			try {
@@ -170,6 +175,30 @@ final class MenuMapStart {
 	/** Why the last map or mission failed to start or load, in one line; null when none has. */
 	String mapLoadFailureReason() {
 		return this.mapLoadFailureReason;
+	}
+
+	/** Notes why a start the launcher asked for was refused before any map was prepared. */
+	void noteStartFailure(final Throwable cause) {
+		this.mapLoadFailureReason = GameResult.describeFailure(cause);
+		MapIssue issue = MapIssue.ofFailure(cause);
+		for (Throwable c = cause; (issue == MapIssue.NONE) && (c != null); c = c.getCause() == c ? null : c.getCause()) {
+			if ((c instanceof IllegalArgumentException) && (c.getMessage() != null)
+					&& c.getMessage().startsWith("No such map file")) {
+				issue = MapIssue.MISSING;
+			}
+		}
+		this.mapLoadFailureIssue = issue;
+	}
+
+	/** Notes that a map the launcher asked for is not in the engine's data. */
+	void noteStartMissing(final String mapFilename) {
+		noteStartFailure(new MapIssueException(MapIssue.MISSING, mapFilename));
+	}
+
+	/** Forgets the cause of an earlier refused start, before a new one is tried. */
+	void clearStartFailure() {
+		this.mapLoadFailureReason = null;
+		this.mapLoadFailureIssue = MapIssue.NONE;
 	}
 
 	/** The known cause of the last failed start, or {@link MapIssue#NONE}. */
@@ -570,6 +599,11 @@ final class MenuMapStart {
 			// A map that cannot be loaded goes back to where it was started from, saying so, instead of
 			// leaving its loading screen up for good.
 			mapLoadFailed(this.loadingMapFilename, e);
+		}
+		catch (final OutOfMemoryError e) {
+			this.startingScreen = null;
+			this.startingClient = null;
+			mapLoadFailed(this.loadingMapFilename, e, OUT_OF_MEMORY);
 		}
 		return true;
 	}
@@ -1003,6 +1037,14 @@ final class MenuMapStart {
 			Log.error(e);
 			this.mapLoadFailureReason = GameResult.describeFailure(e);
 			this.mapLoadFailureIssue = MapIssue.ofFailure(e);
+			return false;
+		}
+		catch (final OutOfMemoryError e) {
+			// The script of a big map does not fit next to what the phone's heap holds; the player goes back with
+			// the reason instead of the application closing.
+			Log.error("Out of memory reading the map " + mapFilename + ": " + e);
+			this.mapLoadFailureReason = OUT_OF_MEMORY;
+			this.mapLoadFailureIssue = MapIssue.NONE;
 			return false;
 		}
 	}

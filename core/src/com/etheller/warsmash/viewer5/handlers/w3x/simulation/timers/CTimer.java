@@ -88,6 +88,11 @@ public abstract class CTimer implements SavedAddedFields {
 		return false;
 	}
 
+	/** The game time the timer was last started at. */
+	public double getScheduleTime() {
+		return this.scheduleTime;
+	}
+
 	public boolean isRepeats() {
 		return this.repeats;
 	}

@@ -182,6 +182,10 @@ public abstract class CAbstractRangedBehavior implements CRangedBehavior {
 	 * heading within 0.2 rad. While it casts it no longer turns after the target.
 	 */
 	private boolean updateCastTurn(final CSimulation simulation) {
+		if (isAtTarget()) {
+			// Measured on 1.29: a caster that targets itself keeps its facing.
+			return true;
+		}
 		final float goalAngle = goalAngle();
 		final float delta = angleDelta(goalAngle, this.unit.getFacing());
 		final float absDelta = Math.abs(delta);

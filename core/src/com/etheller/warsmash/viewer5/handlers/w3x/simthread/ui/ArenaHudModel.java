@@ -192,6 +192,25 @@ public final class ArenaHudModel {
 		return -1;
 	}
 
+	/**
+	 * Whether the buttons of the minions no skill made belong on the console: it shows the hero they follow, one of
+	 * them, or no unit at all, but not some other unit (a courier, a ward, a building).
+	 */
+	public boolean showsMinionButtons() {
+		if ((this.unit == 0) || (this.unit == this.schemeHero)) {
+			return true;
+		}
+		for (int i = 0; i < this.typeGroupCount; i++) {
+			final int count = Math.min(MAX_GROUP_UNITS, this.typeGroupCountOf[i]);
+			for (int u = 0; u < count; u++) {
+				if (this.typeGroupUnits[i][u] == this.unit) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public void copyFrom(final ArenaHudModel other) {
 		this.roster.copyFrom(other.roster);
 		this.schemeHero = other.schemeHero;

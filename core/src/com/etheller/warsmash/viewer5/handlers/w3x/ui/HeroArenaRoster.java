@@ -9,16 +9,14 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simthread.ui.ArenaRosterModel;
  * hero lists and the score from the players' hero kills, so every client shows the same. All that is done on a fixed
  * array set of its own, a few times a second, so that the frame makes no garbage.
  * <p>
- * How long a dead hero stays dead is taken from the first source that knows it and never made up: the altar queue, a
- * timer window that names the hero or its player, the time the same level took the last time (shown with a tilde),
- * and else the hero is only dead.
+ * How long a dead hero stays dead is taken from the first source that knows it and never made up: the altar queue, the
+ * timer a map counts the revival with (see HeroRevivalWatch), a timer window that names the hero or its player, and
+ * else the hero is only dead.
  */
 final class HeroArenaRoster {
 	static final int MAX_SLOTS = ArenaRosterModel.MAX_SLOTS;
 	/** How often the lists are made again, in milliseconds. */
 	static final long UPDATE_MS = 500;
-	/** A hero back this soon after its death was reborn on the spot, which says nothing of a revival's time. */
-	static final float MIN_LEARNED_SECONDS = 4f;
 	static final int MAX_LEVEL = 50;
 	private static final int TRACKED = 48;
 	/** The revival time that is not known. */
@@ -73,6 +71,11 @@ final class HeroArenaRoster {
 		/** The seconds an altar still needs to revive the hero, or a negative number when none does. */
 		float altarSeconds(int heroId);
 
+		/** The seconds a script timer, the one that revived the hero last time, still needs, or a negative number. */
+		default float scriptTimerSeconds(final int heroId) {
+			return -1;
+		}
+
 		int timerCount();
 
 		String timerTitle(int index);
@@ -99,7 +102,11 @@ final class HeroArenaRoster {
 
 	/** One place of the bar. */
 	static final class Slot extends ArenaRosterModel.Slot {
+		/** The time shown comes from a map's own timer, which is read again on every step. */
+		boolean scripted;
+
 		void clear() {
+			this.scripted = false;
 			this.heroId = 0;
 			this.type = null;
 			this.known = false;
@@ -134,14 +141,6 @@ final class HeroArenaRoster {
 
 	private final int[] seenIds = new int[TRACKED];
 	private int seenCount;
-	private final int[] deathIds = new int[TRACKED];
-	private final int[] deathTicks = new int[TRACKED];
-	private final int[] deathLevels = new int[TRACKED];
-	private final boolean[] deathSides = new boolean[TRACKED];
-	private final boolean[] deathAlive = new boolean[TRACKED];
-	private int deathCount;
-	// What a revival took in game turns, for each side and level; 0 where none was seen.
-	private final int[][] learned = new int[2][MAX_LEVEL + 1];
 
 	private static Slot[] makeSlots() {
 		final Slot[] slots = new Slot[MAX_SLOTS];
@@ -236,6 +235,30 @@ final class HeroArenaRoster {
 		}
 	}
 
+	/**
+	 * The revival times that come from a map's own timer, read again (the lists are made twice a second, a board the
+	 * map shows changes with its own reads): the interface then shows the same number as the board.
+	 */
+	void refreshScriptTimes(final Source source) {
+		boolean changed = false;
+		for (int i = 0; i < (this.allyCount + this.enemyCount); i++) {
+			final Slot slot = i < this.allyCount ? this.allies[i] : this.enemies[i - this.allyCount];
+			if (!slot.dead || !slot.known || (slot.heroId == 0)) {
+				continue;
+			}
+			final float script = source.scriptTimerSeconds(slot.heroId);
+			final int seconds = script >= 0 ? (int) Math.ceil(script) : slot.scripted ? NO_TIME : slot.reviveSeconds;
+			if (seconds != slot.reviveSeconds) {
+				slot.reviveSeconds = seconds;
+				slot.scripted = script >= 0;
+				changed = true;
+			}
+		}
+		if (changed) {
+			this.version++;
+		}
+	}
+
 	/** Makes the lists again when they are due; true when it did. */
 	boolean update(final Source source, final long nowMs) {
 		if ((nowMs - this.lastUpdateMs) < UPDATE_MS) {
@@ -259,7 +282,6 @@ final class HeroArenaRoster {
 		}
 		final int tick = source.tick();
 		final float perTick = source.secondsPerTick();
-		markPresent();
 		int lobbyAllies = 0;
 		int lobbyEnemies = 0;
 		for (int p = 0; p < players; p++) {
@@ -298,7 +320,6 @@ final class HeroArenaRoster {
 				break;
 			}
 		}
-		dropGone();
 		if ((allyScore != this.allyKills) || (enemyScore != this.enemyKills)) {
 			if ((this.allyKills != 0) || (this.enemyKills != 0) || (allyScore != 0) || (enemyScore != 0)) {
 				this.scoreChangedMs = nowMs;
@@ -327,21 +348,6 @@ final class HeroArenaRoster {
 		return -1;
 	}
 
-	private void markPresent() {
-		for (int i = 0; i < this.deathCount; i++) {
-			this.deathAlive[i] = false;
-		}
-	}
-
-	private int deathIndex(final int heroId) {
-		for (int i = 0; i < this.deathCount; i++) {
-			if (this.deathIds[i] == heroId) {
-				return i;
-			}
-		}
-		return -1;
-	}
-
 	private boolean wasSeen(final int heroId) {
 		for (int i = 0; i < this.seenCount; i++) {
 			if (this.seenIds[i] == heroId) {
@@ -359,7 +365,6 @@ final class HeroArenaRoster {
 		if (hero.seen && isNew && (this.seenCount < TRACKED)) {
 			this.seenIds[this.seenCount++] = hero.id;
 		}
-		learn(hero, ally, tick);
 		if (at >= MAX_SLOTS) {
 			if (ally) {
 				this.allyOverflow++;
@@ -398,74 +403,25 @@ final class HeroArenaRoster {
 		}
 	}
 
-	/** Notes how long a revival took, from the moment a hero seen dead is alive again. */
-	private void learn(final Hero hero, final boolean ally, final int tick) {
-		int at = deathIndex(hero.id);
-		if (hero.dead) {
-			if (at < 0) {
-				if (this.deathCount >= TRACKED) {
-					return;
-				}
-				at = this.deathCount++;
-				this.deathIds[at] = hero.id;
-				this.deathTicks[at] = hero.deathTick > 0 ? hero.deathTick : tick;
-				this.deathLevels[at] = hero.level;
-				this.deathSides[at] = ally;
-			}
-			this.deathAlive[at] = true;
-			return;
-		}
-		if (at >= 0) {
-			final float took = (tick - this.deathTicks[at]);
-			final int level = Math.max(0, Math.min(MAX_LEVEL, this.deathLevels[at]));
-			if (took > 0) {
-				this.learned[this.deathSides[at] ? 0 : 1][level] = Math.round(took);
-			}
-			removeDeath(at);
-		}
-	}
-
-	private void removeDeath(final int at) {
-		final int last = this.deathCount - 1;
-		this.deathIds[at] = this.deathIds[last];
-		this.deathTicks[at] = this.deathTicks[last];
-		this.deathLevels[at] = this.deathLevels[last];
-		this.deathSides[at] = this.deathSides[last];
-		this.deathAlive[at] = this.deathAlive[last];
-		this.deathCount = last;
-	}
-
-	/** A hero that left the lists while dead was removed by the map, and its revival teaches nothing. */
-	private void dropGone() {
-		for (int i = this.deathCount - 1; i >= 0; i--) {
-			if (!this.deathAlive[i]) {
-				removeDeath(i);
-			}
-		}
-	}
-
 	private void reviveOf(final Source source, final Hero hero, final Slot slot, final boolean ally, final int tick,
 			final float perTick) {
 		final float altar = source.altarSeconds(hero.id);
 		if (altar >= 0) {
-			slot.reviveSeconds = Math.round(altar);
+			slot.reviveSeconds = (int) Math.ceil(altar);
+			return;
+		}
+		final float script = source.scriptTimerSeconds(hero.id);
+		if (script >= 0) {
+			slot.scripted = true;
+			slot.reviveSeconds = (int) Math.ceil(script);
 			return;
 		}
 		final float timer = timerSeconds(source, hero);
 		if (timer >= 0) {
-			slot.reviveSeconds = Math.round(timer);
+			slot.reviveSeconds = (int) timer;
 			return;
 		}
-		final int at = deathIndex(hero.id);
-		final int level = Math.max(0, Math.min(MAX_LEVEL, hero.level));
-		final int ticks = this.learned[ally ? 0 : 1][level];
-		if ((ticks > 0) && (at >= 0) && ((ticks * perTick) >= MIN_LEARNED_SECONDS)) {
-			final float left = (ticks - (tick - this.deathTicks[at])) * perTick;
-			if (left > 0) {
-				slot.reviveSeconds = Math.round(left);
-				slot.approximate = true;
-			}
-		}
+		// A time nobody counted is not shown: no number is better than a wrong one.
 	}
 
 	/** The countdown of a timer window that names the hero, or else its player when the player has one hero. */

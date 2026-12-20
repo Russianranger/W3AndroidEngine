@@ -178,9 +178,11 @@ public class AndroidLauncher extends AndroidApplication {
 			keyboardsChanged();
 		}
 	};
-	private final Runnable loadWatcher = this::keepScreenOnWhileLoading;
-	private boolean screenKeptOn;
-	private boolean replayScreenOn;
+	private final Runnable loadWatcher = this::watchLoading;
+	/** Touches this soon after the app comes back are the ones that woke the screen. */
+	private static final long RESUME_TOUCH_GUARD_MILLIS = 1000;
+	private long resumedAtMillis;
+	private boolean ignoreGesture;
 
 	/**
 	 * Settings files written before version 2 were made with music off by default, when music could not play yet; they
@@ -278,6 +280,22 @@ public class AndroidLauncher extends AndroidApplication {
 		// A data folder that was removed or lost its access would fail deep inside the engine start.
 		if (!DataFolderCheck.hasGameData(warsmashIni.get("DataSources"))) {
 			Log.e(TAG, "No game data in the configured data folder");
+			final Intent intent = new Intent(this, DataFolderActivity.class);
+			intent.putExtra(DataFolderActivity.EXTRA_OPEN, true);
+			startActivity(intent);
+			finish();
+			return;
+		}
+		final String missingFile = DataFolderCheck.missingGameFile(warsmashIni.get("DataSources"));
+		if (missingFile != null) {
+			Log.e(TAG, "The configured game data lacks " + missingFile);
+			if (this.fromLauncher) {
+				final GameResult failed = withoutGame("error");
+				failed.map = getIntent().getStringExtra(LaunchContract.EXTRA_MAP_FILE);
+				failed.reason = "FileNotFoundException: " + missingFile + " (not in the game data)";
+				gameEnded(failed);
+				return;
+			}
 			final Intent intent = new Intent(this, DataFolderActivity.class);
 			intent.putExtra(DataFolderActivity.EXTRA_OPEN, true);
 			startActivity(intent);
@@ -386,11 +404,9 @@ public class AndroidLauncher extends AndroidApplication {
 		initialize(GlContextWatch.watch(game, () -> contextLost(game, warsmashIni, fileToLoad)), config);
 		keepSystemBarsHidden();
 		this.initialized = true;
-		if (getIntent().getStringExtra(LaunchContract.EXTRA_REPLAY_FILE) != null) {
-			// A replay is watched without touching the screen, which must not go dark under it.
-			getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-			this.replayScreenOn = true;
-		}
+		// Cutscenes and replays are watched without touching the screen, which must not go dark under them; the
+		// launcher activity keeps the system's own timeout.
+		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		this.game = game;
 		BackCallbacks.register(this, this::goBack);
 		// An unhandled Escape comes back from Android as Back and would close the game; a keyboard's Escape works as
@@ -766,6 +782,7 @@ public class AndroidLauncher extends AndroidApplication {
 			this.game.setDeviceAsleep(false);
 		}
 		super.onResume();
+		this.resumedAtMillis = SystemClock.uptimeMillis();
 		// The surface is made anew when the app comes back, and the hint went with the old one.
 		this.hintOnThisSurface = false;
 		applyFrameCapHint();
@@ -795,21 +812,10 @@ public class AndroidLauncher extends AndroidApplication {
 		}
 	}
 
-	/** The screen stays on while a map loads, which can take minutes on a first run and draws no touch input. */
-	private void keepScreenOnWhileLoading() {
+	/** Notes the start and end of a map load for the memory log. */
+	private void watchLoading() {
 		final WarsmashGdxMultiScreenGame current = this.game;
-		final boolean loading = (current == null) || current.isLoadingMap();
-		final boolean keep = this.replayScreenOn || ((current != null) && current.isLoadingMap());
-		noteLoading(loading);
-		if (keep != this.screenKeptOn) {
-			this.screenKeptOn = keep;
-			if (keep) {
-				getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-			}
-			else {
-				getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-			}
-		}
+		noteLoading((current == null) || current.isLoadingMap());
 		this.loadWatch.postDelayed(this.loadWatcher, 1000);
 	}
 
@@ -1085,6 +1091,18 @@ public class AndroidLauncher extends AndroidApplication {
 
 	@Override
 	public boolean dispatchTouchEvent(final MotionEvent event) {
+		// The touch that wakes the screen or brings the app back is held long enough to count as the long press
+		// that skips a cutscene; the whole gesture is dropped.
+		final int touchAction = event.getActionMasked();
+		if (touchAction == MotionEvent.ACTION_DOWN) {
+			this.ignoreGesture = (SystemClock.uptimeMillis() - this.resumedAtMillis) < RESUME_TOUCH_GUARD_MILLIS;
+		}
+		if (this.ignoreGesture) {
+			if ((touchAction == MotionEvent.ACTION_UP) || (touchAction == MotionEvent.ACTION_CANCEL)) {
+				this.ignoreGesture = false;
+			}
+			return true;
+		}
 		if ((this.pointerSource != null) && this.pointerSource.onTouchEvent(event)) {
 			return true;
 		}

@@ -295,7 +295,10 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 				ImageUtils.endUiTextureRecording();
 				break;
 			default:
-				if ((this.viewer.getSavedGameToLoad() == null) && !this.scriptFailed) {
+				if (this.viewer.getSavedGameToLoad() != null) {
+					stepDone = this.quitAtStart || this.viewer.prepareSavedGameModelsNext();
+				}
+				else if (!this.scriptFailed) {
 					stepDone = this.viewer.prepareFirstFrameNext();
 					if (stepDone) {
 						final long warmStart = System.nanoTime();
@@ -385,8 +388,14 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 			Gdx.app.postRunnable(this.baseMeleeUI::quitMission);
 		}
 		this.menuScreen.releaseMenuTemplates();
-		this.menuScreen.releaseLoadingScreen();
-		this.menuScreen.releaseGameTextures();
+		// The menu's frame that switches to the game still draws the loading screen after this: textures let go now would
+		// be asked for again by that draw, as loads the menu never finishes, and be missing from the next loading screen.
+		Gdx.app.postRunnable(() -> {
+			if (this.screenManager.getScreen() == this) {
+				this.menuScreen.releaseLoadingScreen();
+				this.menuScreen.releaseGameTextures();
+			}
+		});
 		// What the loading shared between object fields is not needed once the data is built.
 		HashedGameObject.releaseSharedValues();
 		PerfStats.showDone(showStart, this.setupNanos, this.setupFrames, this.longestSetupFrameNanos);
@@ -596,7 +605,12 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 				if (this.savedGameLoading == null) {
 					this.savedGameLoading = this.commonEnv.beginSavedGameLoad(this.viewer, savedGame);
 				}
-				return this.savedGameLoading.next();
+				final boolean loaded = this.savedGameLoading.next();
+				if (loaded) {
+					// its bytes and tables are of no more use and would be kept for the whole game
+					this.savedGameLoading = null;
+				}
+				return loaded;
 			}
 			catch (final IOException e) {
 				// Nothing of the save has been applied yet. Starting the map instead would pass for a load, so the
@@ -854,6 +868,7 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 		this.vaoGl.glDeleteVertexArrays(1, vaos);
 		WarsmashGdxGame.VAO = this.previousVao;
 		Gdx.gl30.glBindVertexArray(WarsmashGdxGame.VAO);
+		this.screenManager.mapScreenDisposed(this);
 	}
 
 	/** How the game ended for the local player: victory, defeat or tie, or quit when it had no result yet. */
@@ -1031,7 +1046,7 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 		endSession();
 		CGameCache.dropUnsaved();
 		this.screenManager.setScreen(this.menuScreen);
-		this.menuScreen.onReturnFromGame(false);
+		this.menuScreen.onReturnFromGame(false, true);
 		runAfterFrames(startAgain, RESTART_FRAMES);
 	}
 

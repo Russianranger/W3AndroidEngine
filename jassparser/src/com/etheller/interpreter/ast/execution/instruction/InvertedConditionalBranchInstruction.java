@@ -6,20 +6,17 @@ import com.etheller.interpreter.ast.value.JassValue;
 import com.etheller.interpreter.ast.value.visitor.BooleanJassValueVisitor;
 
 public class InvertedConditionalBranchInstruction implements JassInstruction {
-	private final int newInstructionPointer;
+	private final int jumpDistance;
 	private final int opCost;
 	private final int takenOpCost;
 
-	public InvertedConditionalBranchInstruction(final int newInstructionPointer) {
-		this(newInstructionPointer, 1, 1);
-	}
-
 	/**
+	 * @param jumpDistance as of {@link JumpInstruction}
 	 * @param takenOpCost operations counted on top of opCost when the branch is taken
 	 */
-	public InvertedConditionalBranchInstruction(final int newInstructionPointer, final int opCost,
+	public InvertedConditionalBranchInstruction(final int jumpDistance, final int opCost,
 			final int takenOpCost) {
-		this.newInstructionPointer = newInstructionPointer;
+		this.jumpDistance = jumpDistance;
 		this.opCost = opCost;
 		this.takenOpCost = takenOpCost;
 	}
@@ -29,7 +26,7 @@ public class InvertedConditionalBranchInstruction implements JassInstruction {
 		final JassValue topStackValue = thread.stackFrame.pop();
 		if (!((topStackValue instanceof BooleanJassValue) ? ((BooleanJassValue) topStackValue).getValue()
 				: topStackValue.visit(BooleanJassValueVisitor.getInstance()))) {
-			thread.instructionPtr = this.newInstructionPointer;
+			thread.instructionPtr += this.jumpDistance;
 			thread.opCount += this.takenOpCost;
 		}
 	}

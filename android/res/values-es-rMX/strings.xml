@@ -443,6 +443,8 @@
     <string name="game_closed_line">Vuelve a iniciarlo; el último guardado automático está en Cargar partida.</string>
     <string name="game_closed_plain">Vuelve a iniciarlo.</string>
     <string name="game_not_started">No se pudo iniciar el juego.</string>
+    <string name="game_not_started_data">No se encontraron los archivos del juego en el lugar indicado en Opciones. Elige de nuevo la carpeta del juego: Opciones, Dev, Datos del juego, Cambiar.</string>
+    <string name="game_not_started_plain">Revisa la carpeta del juego en Opciones (Dev, Datos del juego) e inténtalo de nuevo. Si sigue fallando, crea un informe de error con el botón de abajo.</string>
     <string name="game_map_unreadable">No se pudo leer el mapa.</string>
     <string name="map_issue_lua">Este mapa usa un script de Lua y la biblioteca de Lua no está disponible en este sistema.</string>
     <string name="map_issue_no_script">Este mapa no tiene script y no se puede jugar.</string>
@@ -759,6 +761,7 @@
     <string name="lan_launch_failed">No se pudo iniciar la partida.</string>
     <string name="lan_slot_open">Abierta</string>
     <string name="lan_slot_closed">Cerrada</string>
+    <string name="lan_slot_take">Ocupar este espacio</string>
     <string name="build_debug">Compilación de depuración</string>
     <string name="build_not_official">Versión no oficial</string>
     <string name="build_not_official_notice">Versión no oficial – consíguela en %1$s</string>
@@ -981,7 +984,7 @@
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">El héroe vuelve al enemigo que le mandaste atacar; Alcance es hasta dónde busca el botón Atacar; arrastra desde una habilidad para apuntarla con la rueda</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -998,6 +1001,7 @@
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Rueda de habilidad</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

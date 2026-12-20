@@ -180,6 +180,20 @@ public final class GameResult {
 		return (this.reason == null) || this.reason.isEmpty() ? shown : shown + "\n" + this.reason;
 	}
 
+	/** Whether the reason says that a file of the game data could not be found or opened at the place set. */
+	public boolean dataFilesProblem() {
+		return (this.issue == MapIssue.MISSING) || ((this.reason != null) && dataFilesProblem(this.reason));
+	}
+
+	static boolean dataFilesProblem(final String reason) {
+		final String lower = reason.toLowerCase(java.util.Locale.ROOT);
+		return lower.startsWith("filenotfoundexception") || lower.startsWith("nosuchfileexception")
+				|| lower.startsWith("accessdeniedexception") || lower.contains("no such file") || lower.contains("no such map file")
+				|| lower.contains("file not found") || lower.contains("couldn't load file")
+				|| lower.contains("permission denied") || lower.contains("enoent") || lower.contains("eacces")
+				|| lower.contains("gone from its data source");
+	}
+
 	/** The deepest cause of an exception in one short line, such as "NoSuchFileException: Data/data/data.003". */
 	public static String describeFailure(final Throwable failure) {
 		Throwable cause = failure;

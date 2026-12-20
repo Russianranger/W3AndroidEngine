@@ -61,6 +61,7 @@ public class CAbilityWandOfIllusion extends CAbilityTargetSpellBase {
 				image.setPointAndCheckUnstuck(free[0], free[1], simulation);
 			}
 			simulation.createTemporarySpellEffectOnUnit(image, getAlias(), CEffectType.TARGET);
+			simulation.unitSummoned(caster, image);
 		}
 		return false;
 	}

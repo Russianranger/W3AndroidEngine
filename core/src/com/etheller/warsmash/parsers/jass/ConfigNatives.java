@@ -359,8 +359,13 @@ final class ConfigNatives {
 					final CAllianceType whichAllianceSetting = arguments.get(2)
 							.visit(ObjectJassValueVisitor.<CAllianceType>getInstance());
 					final Boolean value = arguments.get(3).visit(BooleanJassValueVisitor.getInstance());
-					// Measured (1.29): a null player on either side changes nothing.
-					if ((player != null) && (otherPlayer != null) && (whichAllianceSetting != null)) {
+					// Measured (1.29): a null player on either side changes nothing, and neither does a player towards
+					// himself (DotA unallies every player from himself; he stays his own ally). Only the rescuable and the
+					// forced vision setting, which he does not start with, can be given to himself.
+					if ((player != null) && (otherPlayer != null) && (whichAllianceSetting != null)
+							&& ((player.getId() != otherPlayer.getId())
+									|| (whichAllianceSetting == CAllianceType.RESCUABLE)
+									|| (whichAllianceSetting == CAllianceType.SHARED_VISION_FORCED))) {
 						player.setAlliance(otherPlayer.getId(), whichAllianceSetting, value);
 					}
 					return null;

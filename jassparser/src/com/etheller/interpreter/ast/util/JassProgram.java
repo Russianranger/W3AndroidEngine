@@ -1,6 +1,7 @@
 package com.etheller.interpreter.ast.util;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,20 +29,34 @@ public class JassProgram {
 	 */
 	private final Map<String, List<JassDefinitionBlock>> parsedBlocks = new ConcurrentHashMap<>();
 
+	private CompiledScripts compiledScripts;
+	private List<List<JassDefinitionBlock>> outlines;
+
 	private boolean paused = false;
 
 	public void initialize() {
 		try {
 			final DefaultScope defaultScope = new DefaultScope(this.globalScope);
+			if (this.compiledScripts != null) {
+				this.compiledScripts.defineIn(defaultScope, this.globalScope, this);
+				this.compiledScripts = null;
+			}
 			JassLibraryDefinitionBlock.topologicalSort(this.libraries);
-			for (final JassDefinitionBlock definitionBlock : this.everythingElse) {
-				definitionBlock.define(defaultScope, this);
+			for (int i = 0; i < this.everythingElse.size(); i++) {
+				// A compiled function's statements are let go at once: the whole script's are far bigger than what is
+				// made of them.
+				this.everythingElse.set(i, null).define(defaultScope, this);
 			}
 			for (final JassDefinitionBlock definitionBlock : this.libraries) {
 				definitionBlock.define(defaultScope, this);
 			}
 			for (final JassDefinitionBlock definitionBlock : this.scopes) {
 				definitionBlock.define(defaultScope, this);
+			}
+			if (this.outlines != null) {
+				this.compiledScripts = CompiledScripts.of(this.outlines, this.globalScope,
+						new HashMap<>(this.globalScope.getFunctionInstructionPtrs()));
+				this.outlines = null;
 			}
 			final Integer globalsInitializerFunctionPtr = this.globalScope
 					.getUserFunctionInstructionPtr(GlobalScope.INIT_GLOBALS_AUTOGEN_FXN_NAME);
@@ -57,10 +72,32 @@ public class JassProgram {
 			this.globalScope.resetGlobalInitialization();
 		}
 		finally {
+			this.globalScope.endDefining();
 			this.libraries.clear();
 			this.everythingElse.clear();
 			this.scopes.clear();
 		}
+	}
+
+	/** The next {@link #initialize()}, the first of this program, takes these instead of compiling files. */
+	public void useCompiledScripts(final CompiledScripts scripts) {
+		this.compiledScripts = scripts;
+	}
+
+	/**
+	 * The next {@link #initialize()}, the first of this program, keeps what it compiles for another program.
+	 *
+	 * @param outlines of every file the program has loaded
+	 */
+	public void keepCompiledScripts(final List<List<JassDefinitionBlock>> outlines) {
+		this.outlines = outlines;
+	}
+
+	/** @return what was compiled since {@link #keepCompiledScripts}, once; null if another program cannot take it */
+	public CompiledScripts takeCompiledScripts() {
+		final CompiledScripts scripts = this.compiledScripts;
+		this.compiledScripts = null;
+		return scripts;
 	}
 
 	public void addAll(final List<JassDefinitionBlock> blocks) {

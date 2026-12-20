@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
+import com.etheller.warsmash.util.DataSourceFileHandle;
+
 /**
  * Game data with graphics packages laid over the Classic files: a path the package has is read from the package, every
  * other path from the Classic data. The in-game interface (the "ui" folder) and the command button icons come from
@@ -35,6 +37,10 @@ public final class LayeredDataSource implements DataSource {
 	private final DataSource data;
 	private final GraphicsSet graphics;
 	private final String[] layers;
+	/** Whether the layer is a package's folder of the data's own language while another language is chosen. */
+	private final boolean[] fallbackSpeech;
+	/** The folders of the chosen language's own speech in the Classic data, empty when no other language is chosen. */
+	private final String[] chosenSpeech;
 	/** For each asked path the layer it reads from, twice over, plus one for the "_diffuse" name; or NOT_LAYERED. */
 	private final PathCache resolved = new PathCache();
 
@@ -43,9 +49,16 @@ public final class LayeredDataSource implements DataSource {
 	 * @param layers   the folders laid over the data, the one that wins first
 	 */
 	private LayeredDataSource(final DataSource data, final GraphicsSet graphics, final String[] layers) {
+		this(data, graphics, layers, new boolean[layers.length], new String[0]);
+	}
+
+	private LayeredDataSource(final DataSource data, final GraphicsSet graphics, final String[] layers,
+			final boolean[] fallbackSpeech, final String[] chosenSpeech) {
 		this.data = data;
 		this.graphics = graphics;
 		this.layers = layers;
+		this.fallbackSpeech = fallbackSpeech;
+		this.chosenSpeech = chosenSpeech;
 	}
 
 	/** The data as a game reads it with these graphics: the data itself for Classic, or for data without them. */
@@ -55,7 +68,23 @@ public final class LayeredDataSource implements DataSource {
 		}
 		// The graphics' packages the data lacks are left out; locales are the language folders of the data, such as
 		// "enus", the one that wins first.
-		return new LayeredDataSource(data, graphics, layers(data, graphics.getPackages(), locales));
+		final List<String> layers = new ArrayList<>();
+		final List<Boolean> fallback = new ArrayList<>();
+		layers(data, graphics.getPackages(), locales, layers, fallback);
+		final boolean[] fallbackSpeech = new boolean[layers.size()];
+		for (int i = 0; i < fallbackSpeech.length; i++) {
+			fallbackSpeech[i] = fallback.get(i);
+		}
+		return new LayeredDataSource(data, graphics, layers.toArray(new String[0]), fallbackSpeech,
+				chosenSpeech(locales));
+	}
+
+	/** Where the Classic data keeps the speech of the language chosen before the one its data is made for. */
+	private static String[] chosenSpeech(final String[] locales) {
+		if ((locales.length < 2) || (locales[0] == null) || locales[0].isEmpty()) {
+			return new String[0];
+		}
+		return new String[] { "_locales\\" + locales[0] + ".w3mod\\", "war3.w3mod\\_locales\\" + locales[0] + ".w3mod\\" };
 	}
 
 	/**
@@ -93,20 +122,22 @@ public final class LayeredDataSource implements DataSource {
 		return (packages.length > 0) && data.has(packages[0] + "\\" + GraphicsSet.PACKAGE_MARK);
 	}
 
-	private static String[] layers(final DataSource data, final String[] packages, final String[] locales) {
-		final List<String> layers = new ArrayList<>();
+	private static void layers(final DataSource data, final String[] packages, final String[] locales,
+			final List<String> layers, final List<Boolean> fallback) {
 		for (final String graphicsPackage : packages) {
 			if (data.has(graphicsPackage + "\\" + GraphicsSet.PACKAGE_MARK)) {
 				// The package's speech wins over its other files, as a locale layer does over the Classic data.
-				for (final String locale : locales) {
+				for (int i = 0; i < locales.length; i++) {
+					final String locale = locales[i];
 					if ((locale != null) && !locale.isEmpty()) {
 						layers.add(graphicsPackage + "\\_locales\\" + locale + ".w3mod\\");
+						fallback.add(i > 0);
 					}
 				}
 				layers.add(graphicsPackage + "\\");
+				fallback.add(false);
 			}
 		}
-		return layers.toArray(new String[0]);
 	}
 
 	/** The path in the data that is read for this path. */
@@ -145,6 +176,11 @@ public final class LayeredDataSource implements DataSource {
 				: null;
 		for (int i = 0; i < this.layers.length; i++) {
 			final String layer = this.layers[i];
+			if (this.fallbackSpeech[i] && hasChosenSpeech(path)) {
+				// The package has the speech of the data's own language only; a voice the chosen language has in the
+				// Classic data is the one to hear.
+				continue;
+			}
 			if (this.data.has(layer + path)) {
 				return i << 1;
 			}
@@ -153,6 +189,20 @@ public final class LayeredDataSource implements DataSource {
 			}
 		}
 		return NOT_LAYERED;
+	}
+
+	private boolean hasChosenSpeech(final String path) {
+		if ((this.chosenSpeech.length == 0) || !DataSourceFileHandle.isSoundPath(path)) {
+			return false;
+		}
+		for (final String folder : this.chosenSpeech) {
+			for (final String name : DataSourceFileHandle.soundNames(path)) {
+				if (this.data.has(folder + name)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static boolean isOtherPicture(final String lowerPath) {

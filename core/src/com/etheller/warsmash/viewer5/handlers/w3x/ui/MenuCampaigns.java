@@ -471,6 +471,7 @@ final class MenuCampaigns {
 		catch (final IOException | RuntimeException e) {
 			Log.error("Unable to read the custom campaign " + file + ": " + e);
 			stopCustomCampaign();
+			this.menu.noteStartFailure(e);
 			return null;
 		}
 	}

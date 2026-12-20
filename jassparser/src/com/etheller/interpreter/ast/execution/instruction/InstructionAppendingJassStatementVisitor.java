@@ -59,7 +59,6 @@ import com.etheller.interpreter.ast.util.JassSettings;
 import com.etheller.interpreter.ast.value.ArrayJassType;
 import com.etheller.interpreter.ast.value.BooleanJassValue;
 import com.etheller.interpreter.ast.value.CodeJassValue;
-import com.etheller.interpreter.ast.value.InstructionCodeJassValue;
 import com.etheller.interpreter.ast.value.HandleJassType;
 import com.etheller.interpreter.ast.value.JassType;
 import com.etheller.interpreter.ast.value.JassValue;
@@ -67,7 +66,6 @@ import com.etheller.interpreter.ast.value.JassValueVisitor;
 import com.etheller.interpreter.ast.value.StaticStructTypeJassValue;
 import com.etheller.interpreter.ast.value.StructJassType;
 import com.etheller.interpreter.ast.value.StructJassTypeInterface;
-import com.etheller.interpreter.ast.value.visitor.ArrayPrimitiveTypeVisitor;
 import com.etheller.interpreter.ast.value.visitor.ArrayTypeVisitor;
 import com.etheller.interpreter.ast.value.visitor.StaticStructTypeJassTypeVisitor;
 import com.etheller.interpreter.ast.value.visitor.StaticStructTypeJassValueVisitor;
@@ -80,6 +78,7 @@ public class InstructionAppendingJassStatementVisitor
 	private static final PushLiteralInstruction PUSH_NOTHING = new PushLiteralInstruction(
 			JassReturnNothingStatement.RETURN_NOTHING_NOTICE, 0);
 	private final List<JassInstruction> instructions;
+	private final InstructionPool pool;
 	private final Scope scope;
 	private Map<String, Integer> nameToLocalId = new HashMap<>();
 	private Map<String, JassType> nameToLocalType = new HashMap<>();
@@ -89,9 +88,11 @@ public class InstructionAppendingJassStatementVisitor
 	private StructJassType enclosingStructType;
 	private JassType returnType;
 
-	public InstructionAppendingJassStatementVisitor(final List<JassInstruction> instructions, final Scope scope,
+	public InstructionAppendingJassStatementVisitor(final List<JassInstruction> instructions,
+			final InstructionPool pool, final Scope scope,
 			final List<JassParameter> parameters) {
 		this.instructions = instructions;
+		this.pool = pool;
 		this.scope = scope;
 		this.nextLocalId = 0;
 		for (final JassParameter parameter : parameters) {
@@ -129,7 +130,7 @@ public class InstructionAppendingJassStatementVisitor
 	public void addParameterConversions(final List<JassParameter> parameters) {
 		for (final JassParameter parameter : parameters) {
 			if (parameter.getType() == JassType.REAL) {
-				this.instructions.add(new ParameterAsRealInstruction(getLocalId(parameter.getIdentifier())));
+				this.instructions.add(this.pool.parameterAsReal(getLocalId(parameter.getIdentifier())));
 			}
 		}
 	}
@@ -195,9 +196,11 @@ public class InstructionAppendingJassStatementVisitor
 		final int branchEndInstructionPtr = this.instructions.size();
 		this.instructions.add(null);
 		final int elseStatementsStart = this.instructions.size();
-		this.instructions.set(branchInstructionPtr, new InvertedConditionalBranchInstruction(elseStatementsStart));
+		this.instructions.set(branchInstructionPtr,
+				this.pool.invertedConditionalJump(branchInstructionPtr, elseStatementsStart, 1, 1));
 		statement.getElseifTail().accept(this);
-		this.instructions.set(branchEndInstructionPtr, new BranchInstruction(this.instructions.size()));
+		this.instructions.set(branchEndInstructionPtr,
+				this.pool.jump(branchEndInstructionPtr, this.instructions.size()));
 		return null;
 	}
 
@@ -214,13 +217,15 @@ public class InstructionAppendingJassStatementVisitor
 		final int branchEndInstructionPtr = this.instructions.size();
 		this.instructions.add(null);
 		final int elseStatementsStart = this.instructions.size();
-		this.instructions.set(branchInstructionPtr, new InvertedConditionalBranchInstruction(elseStatementsStart));
+		this.instructions.set(branchInstructionPtr,
+				this.pool.invertedConditionalJump(branchInstructionPtr, elseStatementsStart, 1, 1));
 		locals = saveLocals();
 		for (final JassStatement thenStatement : statement.getElseStatements()) {
 			thenStatement.accept(this);
 		}
 		loadLocals(locals);
-		this.instructions.set(branchEndInstructionPtr, new BranchInstruction(this.instructions.size()));
+		this.instructions.set(branchEndInstructionPtr,
+				this.pool.jump(branchEndInstructionPtr, this.instructions.size()));
 		return null;
 	}
 
@@ -236,7 +241,7 @@ public class InstructionAppendingJassStatementVisitor
 		loadLocals(locals);
 		// The original game counts an if without else the same whichever way it goes.
 		this.instructions.set(branchInstructionPtr,
-				new InvertedConditionalBranchInstruction(this.instructions.size(), 2, 0));
+				this.pool.invertedConditionalJump(branchInstructionPtr, this.instructions.size(), 2, 0));
 		return null;
 	}
 
@@ -249,7 +254,7 @@ public class InstructionAppendingJassStatementVisitor
 		this.localsOpCost += 2;
 		insertExpressionInstructions(statement.getExpression());
 		if (CHECK_TYPES) {
-			this.instructions.add(new TypeCheckInstruction(statement.getType().resolve(this.scope)));
+			this.instructions.add(this.pool.typeCheck(statement.getType().resolve(this.scope)));
 		}
 		return null;
 	}
@@ -262,44 +267,28 @@ public class InstructionAppendingJassStatementVisitor
 		this.nameToLocalType.put(identifier, type);
 		final ArrayJassType arrayType = type.visit(ArrayTypeVisitor.getInstance());
 		if (arrayType != null) {
-			this.instructions.add(new DeclareLocalArrayInstruction(arrayType));
+			this.instructions.add(this.pool.declareLocalArray(arrayType));
 		}
 		else {
-			this.instructions.add(new DeclareUninitializedLocalInstruction(type.getNullValue()));
+			this.instructions.add(this.pool.declareUninitializedLocal(type));
 		}
 		return null;
 	}
 
 	@Override
 	public Void visit(final JassGlobalStatement statement) {
-		final String identifier = statement.getIdentifier();
-		final JassType type = statement.getType().resolve(this.scope);
-		final JassType arrayPrimType = type.visit(ArrayPrimitiveTypeVisitor.getInstance());
-		if (arrayPrimType != null) {
-			this.scope.createGlobalArray(statement.getQualifiers(), identifier, type);
-		}
-		else {
-			this.scope.createGlobal(statement.getQualifiers(), identifier, type);
-			this.scope.getAssignableGlobalById(this.scope.getGlobalId(identifier)).markUninitialized();
-		}
+		statement.declare(this.scope);
 		return null;
 	}
 
 	@Override
 	public Void visit(final JassGlobalDefinitionStatement statement) {
 		final String identifier = statement.getIdentifier();
-		final JassType type = statement.getType().resolve(this.scope);
-		final JassType arrayPrimType = type.visit(ArrayPrimitiveTypeVisitor.getInstance());
-		if (arrayPrimType != null) {
-			this.scope.createGlobalArray(statement.getQualifiers(), identifier, type);
-		}
-		else {
-			this.scope.createGlobal(statement.getQualifiers(), identifier, type);
-		}
+		statement.declare(this.scope);
 		insertExpressionInstructions(statement.getExpression());
 		final int globalId = this.scope.getGlobalId(identifier);
 		if (globalId != -1) {
-			this.instructions.add(new GlobalAssignmentInstruction(globalId));
+			this.instructions.add(this.pool.globalAssignment(globalId));
 		}
 		return null;
 	}
@@ -311,12 +300,11 @@ public class InstructionAppendingJassStatementVisitor
 		for (final JassStatement loopBodySubStatement : statement.getStatements()) {
 			loopBodySubStatement.accept(this);
 		}
-		this.instructions.add(new BranchInstruction(loopStart));
+		this.instructions.add(this.pool.jump(this.instructions.size(), loopStart));
 		final int loopEndInstructionPtr = this.instructions.size();
-		final ConditionalBranchInstruction conditionalLoopEndJump = new ConditionalBranchInstruction(
-				loopEndInstructionPtr);
 		for (final int conditionalBranchInstructionPtr : this.loopStartInstructionPtrs.pop().exitWhenInstPtrs) {
-			this.instructions.set(conditionalBranchInstructionPtr, conditionalLoopEndJump);
+			this.instructions.set(conditionalBranchInstructionPtr,
+					this.pool.conditionalJump(conditionalBranchInstructionPtr, loopEndInstructionPtr, 1));
 		}
 		return null;
 	}
@@ -339,7 +327,7 @@ public class InstructionAppendingJassStatementVisitor
 			this.instructions.add(HandleIdAsIntegerInstruction.INSTANCE);
 		}
 		else if (this.returnType instanceof HandleJassType) {
-			this.instructions.add(new IntegerAsHandleInstruction((HandleJassType) this.returnType));
+			this.instructions.add(this.pool.integerAsHandle((HandleJassType) this.returnType));
 		}
 		else if (this.returnType == JassType.REAL) {
 			this.instructions.add(IntegerBitsAsRealInstruction.INSTANCE);
@@ -356,9 +344,9 @@ public class InstructionAppendingJassStatementVisitor
 		if (localId != -1) {
 			if (CHECK_TYPES) {
 				final JassType type = this.nameToLocalType.get(identifier);
-				this.instructions.add(new TypeCheckInstruction(type));
+				this.instructions.add(this.pool.typeCheck(type));
 			}
-			this.instructions.add(new LocalAssignmentInstruction(localId));
+			this.instructions.add(this.pool.localAssignment(localId));
 		}
 		else {
 			final Integer thisStruct = this.nameToLocalId.get(GlobalScope.KEYNAME_THIS);
@@ -372,7 +360,7 @@ public class InstructionAppendingJassStatementVisitor
 
 					final int memberIndex = structJassType.tryGetMemberIndexInefficientlyByName(identifier);
 					if (memberIndex != -1) {
-						this.instructions.add(new LocalReferenceInstruction(thisStruct));
+						this.instructions.add(this.pool.localReference(thisStruct));
 						this.instructions.add(new SetStructMemberInstruction(memberIndex));
 						found = true;
 					}
@@ -392,7 +380,7 @@ public class InstructionAppendingJassStatementVisitor
 
 						final int memberIndex = structJassType.tryGetMemberIndexInefficientlyByName(identifier);
 						if (memberIndex != -1) {
-							this.instructions.add(new GlobalReferenceInstruction(staticStructValueGlobalId));
+							this.instructions.add(this.pool.globalReference(staticStructValueGlobalId));
 							this.instructions.add(new SetStructMemberInstruction(memberIndex));
 							found = true;
 						}
@@ -404,9 +392,9 @@ public class InstructionAppendingJassStatementVisitor
 				if (globalId != -1) {
 					if (CHECK_TYPES) {
 						final JassType type = this.scope.getAssignableGlobalById(globalId).getType();
-						this.instructions.add(new TypeCheckInstruction(type));
+						this.instructions.add(this.pool.typeCheck(type));
 					}
-					this.instructions.add(new GlobalAssignmentInstruction(globalId));
+					this.instructions.add(this.pool.globalAssignment(globalId));
 				}
 			}
 
@@ -467,7 +455,7 @@ public class InstructionAppendingJassStatementVisitor
 			localId = getLocalId(GlobalScope.KEYNAME_THIS);
 		}
 		if (localId != -1) {
-			this.instructions.add(new LocalReferenceInstruction(localId));
+			this.instructions.add(this.pool.localReference(localId));
 		}
 		else {
 			final Integer thisStruct = this.nameToLocalId.get(GlobalScope.KEYNAME_THIS);
@@ -481,7 +469,7 @@ public class InstructionAppendingJassStatementVisitor
 
 					final int memberIndex = structJassType.tryGetMemberIndexInefficientlyByName(identifier);
 					if (memberIndex != -1) {
-						this.instructions.add(new LocalReferenceInstruction(thisStruct));
+						this.instructions.add(this.pool.localReference(thisStruct));
 						this.instructions.add(new StructMemberReferenceInstruction(memberIndex));
 						found = true;
 					}
@@ -501,7 +489,7 @@ public class InstructionAppendingJassStatementVisitor
 
 						final int memberIndex = structJassType.tryGetMemberIndexInefficientlyByName(identifier);
 						if (memberIndex != -1) {
-							this.instructions.add(new GlobalReferenceInstruction(staticStructValueGlobalId));
+							this.instructions.add(this.pool.globalReference(staticStructValueGlobalId));
 							this.instructions.add(new StructMemberReferenceInstruction(memberIndex));
 							found = true;
 						}
@@ -511,12 +499,12 @@ public class InstructionAppendingJassStatementVisitor
 			if (!found) {
 				final int globalId = this.scope.getGlobalId(identifier);
 				if (globalId != -1) {
-					this.instructions.add(new GlobalReferenceInstruction(globalId));
+					this.instructions.add(this.pool.globalReference(globalId));
 				}
 				else {
 					final JassValue constantValue = this.scope.getPreprocessorConstant(identifier);
 					if (constantValue != null) {
-						this.instructions.add(new PushLiteralInstruction(constantValue));
+						this.instructions.add(this.pool.literal(constantValue));
 					}
 					else {
 						throw new IllegalArgumentException("No such identifier: " + identifier);
@@ -550,21 +538,22 @@ public class InstructionAppendingJassStatementVisitor
 		int conditionalBranchInstructionPtr = -1;
 		if (shortCircuitAllowed) {
 			// look for short circuit
-			this.instructions.add(new PeekInstruction());
+			this.instructions.add(PeekInstruction.INSTANCE);
 			conditionalBranchInstructionPtr = this.instructions.size();
 			this.instructions.add(null);
 		}
 		insertExpressionInstructions(rightExpression);
-		this.instructions.add(new ArithmeticInstruction(arithmeticSign));
+		this.instructions.add(this.pool.arithmetic(arithmeticSign));
 		if (shortCircuitAllowed) {
 			// Skipping the right side counts as if it had been a single value.
 			if (shortCircuitValue == BooleanJassValue.FALSE) {
 				this.instructions.set(conditionalBranchInstructionPtr,
-						new InvertedConditionalBranchInstruction(this.instructions.size(), 1, 2));
+						this.pool.invertedConditionalJump(conditionalBranchInstructionPtr,
+								this.instructions.size(), 1, 2));
 			}
 			else {
 				this.instructions.set(conditionalBranchInstructionPtr,
-						new ConditionalBranchInstruction(this.instructions.size(), 2));
+						this.pool.conditionalJump(conditionalBranchInstructionPtr, this.instructions.size(), 2));
 			}
 		}
 		return null;
@@ -574,7 +563,7 @@ public class InstructionAppendingJassStatementVisitor
 	public Void visit(final ArrayRefJassExpression expression) {
 		insertExpressionInstructions(expression.getIdentifierExpression());
 		insertExpressionInstructions(expression.getIndexExpression());
-		this.instructions.add(new ArrayReferenceInstruction());
+		this.instructions.add(InstructionPool.ARRAY_REFERENCE);
 		return null;
 	}
 
@@ -606,7 +595,7 @@ public class InstructionAppendingJassStatementVisitor
 				StructJassType structJassType;
 				if ((thisStruct != null)
 						&& ((structJassType = thisStructType.visit(StructJassTypeVisitor.getInstance())) != null)) {
-					this.instructions.add(new LocalReferenceInstruction(thisStruct));
+					this.instructions.add(this.pool.localReference(thisStruct));
 					addVirtualMethodCallInstructions(functionName, arguments, argumentCount, structJassType,
 							methodDefinition);
 				}
@@ -694,11 +683,8 @@ public class InstructionAppendingJassStatementVisitor
 		for (int i = 0; i < argumentCount; i++) {
 			insertExpressionInstructions(arguments.get(i));
 		}
-		final int newStackFrameInstructionPtr = this.instructions.size();
-		this.instructions.add(null);
-		this.instructions.add(new BranchInstruction(nonvirtualBranchInstructionPtr));
-		this.instructions.set(newStackFrameInstructionPtr,
-				new NewStackFrameInstruction(this.instructions.size(), argumentCount));
+		this.instructions.add(this.pool.stackFrame(argumentCount, 0));
+		this.instructions.add(this.pool.callFunction(nonvirtualBranchInstructionPtr));
 	}
 
 	private void addVirtualMethodCallInstructions(final String functionName, final List<JassExpression> arguments,
@@ -721,11 +707,8 @@ public class InstructionAppendingJassStatementVisitor
 			throw this.scope.createException("Undefined function: " + functionName, new IllegalArgumentException());
 		}
 
-		final int newStackFrameInstructionPtr = this.instructions.size();
-		this.instructions.add(null);
+		this.instructions.add(this.pool.stackFrame(argumentCount + 1, 0));
 		this.instructions.add(new VirtualBranchInstruction(argumentCount, methodTableIndex));
-		this.instructions.set(newStackFrameInstructionPtr,
-				new NewStackFrameInstruction(this.instructions.size(), argumentCount + 1));
 	}
 
 	@Override
@@ -741,13 +724,13 @@ public class InstructionAppendingJassStatementVisitor
 		final int argumentCount = arguments.size();
 		if (userFunctionInstructionPtr != null) {
 			// The original game pushes each argument and pops them all after the call; the call is the branch.
-			insertFuncInstructions(arguments, new BranchInstruction(userFunctionInstructionPtr.intValue()),
+			insertFuncInstructions(arguments, this.pool.callFunction(userFunctionInstructionPtr.intValue()),
 					(2 * argumentCount) + (argumentCount > 0 ? 1 : 0));
 		}
 		else {
 			final Integer nativeId = this.scope.getNativeId(functionName);
 			if (nativeId != null) {
-				insertFuncInstructions(arguments, new NativeInstruction(nativeId, argumentCount), 1 + argumentCount);
+				insertFuncInstructions(arguments, this.pool.callNative(nativeId, argumentCount), 1 + argumentCount);
 			}
 			else {
 				performParentlessMethodCall(functionName, arguments);
@@ -760,11 +743,8 @@ public class InstructionAppendingJassStatementVisitor
 		for (int i = 0; i < arguments.size(); i++) {
 			insertExpressionInstructions(arguments.get(i));
 		}
-		final int newStackFrameInstructionPtr = this.instructions.size();
-		this.instructions.add(null);
+		this.instructions.add(this.pool.stackFrame(arguments.size(), callOpCost));
 		this.instructions.add(branchInstruction);
-		this.instructions.set(newStackFrameInstructionPtr,
-				new NewStackFrameInstruction(this.instructions.size(), arguments.size(), callOpCost));
 	}
 
 	@Override
@@ -774,7 +754,7 @@ public class InstructionAppendingJassStatementVisitor
 		if (userFunctionInstructionPtr == null) {
 			throw new RuntimeException("Unable to find function: " + identifier);
 		}
-		this.instructions.add(new PushLiteralInstruction(new InstructionCodeJassValue(userFunctionInstructionPtr)));
+		this.instructions.add(this.pool.code(userFunctionInstructionPtr));
 		return null;
 	}
 
@@ -793,7 +773,7 @@ public class InstructionAppendingJassStatementVisitor
 			// TODO looking in method table here means that a static struct method call
 			// cannot be called recursively, nor from above its declaration
 			final Integer nonvirtualBranchInstructionPtr = staticType.getMethodTable().get(tableIndex);
-			this.instructions.add(new PushLiteralInstruction(new InstructionCodeJassValue(nonvirtualBranchInstructionPtr)));
+			this.instructions.add(this.pool.code(nonvirtualBranchInstructionPtr));
 		}
 		else {
 			insertExpressionInstructions(structExpression);
@@ -805,21 +785,21 @@ public class InstructionAppendingJassStatementVisitor
 
 	@Override
 	public Void visit(final LiteralJassExpression expression) {
-		this.instructions.add(new PushLiteralInstruction(expression.getValue()));
+		this.instructions.add(this.pool.literal(expression.getValue()));
 		return null;
 	}
 
 	@Override
 	public Void visit(final NegateJassExpression expression) {
 		insertExpressionInstructions(expression.getExpression());
-		this.instructions.add(new NegateInstruction());
+		this.instructions.add(InstructionPool.NEGATE);
 		return null;
 	}
 
 	@Override
 	public Void visit(final NotJassExpression expression) {
 		insertExpressionInstructions(expression.getExpression());
-		this.instructions.add(new NotInstruction());
+		this.instructions.add(InstructionPool.NOT);
 		return null;
 	}
 

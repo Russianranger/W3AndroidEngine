@@ -54,13 +54,34 @@ public class WTSFile implements WTS {
 				break;
 
 			case START_OF_DATA:
-				if (currentLine.startsWith("{")) {
+				// As in the game, the block opens at the first brace of a line, with or without white space before
+				// it, and whatever follows the brace on that line is already the text.
+				final int open = firstNonBlank(currentLine);
+				if ((open >= 0) && (currentLine.charAt(open) == '{')) {
 					state = ParseState.END_OF_DATA;
+					final String rest = currentLine.substring(open + 1);
+					final int closing = rest.indexOf('}');
+					if (closing >= 0) {
+						this.trigStrings.putIfAbsent(id, rest.substring(0, closing));
+						state = ParseState.NEXT_TRIGSTR;
+					}
+					else {
+						data.append(rest);
+					}
 				}
 				break;
 
 			case END_OF_DATA:
-				if (currentLine.startsWith("}")) {
+				// The text ends at the first closing brace, wherever it stands; the line break before a brace that
+				// opens its line is not part of the text.
+				final int close = currentLine.indexOf('}');
+				if (close >= 0) {
+					if (close > 0) {
+						if (data.length() > 0) {
+							data.append('\n');
+						}
+						data.append(currentLine, 0, close);
+					}
 					// the first entry of a key stays, as in the game
 					this.trigStrings.putIfAbsent(id, data.toString());
 					data.setLength(0);
@@ -77,6 +98,16 @@ public class WTSFile implements WTS {
 			currentLine = sourceReader.readLine();
 		}
 		sourceReader.close();
+	}
+
+	private static int firstNonBlank(final String line) {
+		for (int i = 0; i < line.length(); i++) {
+			final char c = line.charAt(i);
+			if ((c != ' ') && (c != '\t')) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	/**

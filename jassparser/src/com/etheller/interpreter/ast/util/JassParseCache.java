@@ -23,7 +23,8 @@ import net.warsmash.parsers.jass.SmashJassParser;
  * Starting a map parses its scripts twice, once for the lobby's settings and once more for the game. A parse only
  * makes definition blocks, which nothing changes afterwards: defining them builds the state of the program they are
  * defined in. So the game takes the lobby's parse of the same file when its bytes are the same, instead of parsing
- * them again. Parses are only softly kept, so that memory the game needs is never held for this.
+ * them again. When all files of a map are the same, it takes what the lobby compiled of them instead. Both are only
+ * softly kept, so that memory the game needs is never held for this.
  */
 public final class JassParseCache {
 	/** The lobby parses common.j, Blizzard.j and the map script; room for a second map's set too. */
@@ -39,6 +40,18 @@ public final class JassParseCache {
 		}
 	}
 
+	private static final class Compiled {
+		private final String fingerprint;
+		private final CompiledScripts scripts;
+
+		private Compiled(final String fingerprint, final CompiledScripts scripts) {
+			this.fingerprint = fingerprint;
+			this.scripts = scripts;
+		}
+	}
+
+	private static SoftReference<Compiled> compiled = new SoftReference<>(null);
+
 	private static final Map<String, SoftReference<Entry>> ENTRIES = new LinkedHashMap<>(16, 0.75f, true);
 
 	private JassParseCache() {
@@ -52,7 +65,11 @@ public final class JassParseCache {
 	 */
 	public static void parse(final String path, final InputStream stream, final JassProgram program,
 			final boolean keep) throws IOException {
-		final byte[] bytes = readAll(stream);
+		parse(path, readAll(stream), program, keep);
+	}
+
+	public static void parse(final String path, final byte[] bytes, final JassProgram program, final boolean keep)
+			throws IOException {
 		final List<JassDefinitionBlock> known = take(path, bytes, keep);
 		if (known != null) {
 			program.addAll(known);
@@ -73,6 +90,36 @@ public final class JassParseCache {
 			put(path, bytes, Collections.unmodifiableList(blocks));
 		}
 		program.addAll(blocks);
+	}
+
+	/** The parse of a file is not wanted again. */
+	public static synchronized void forget(final String path) {
+		ENTRIES.remove(path);
+	}
+
+	/**
+	 * Keeps what the lobby compiled, softly as the parses, and only of the last map.
+	 *
+	 * @param fingerprint of the files in the order they were loaded
+	 */
+	public static synchronized void putCompiled(final String fingerprint, final CompiledScripts scripts) {
+		compiled = new SoftReference<>(new Compiled(fingerprint, scripts));
+	}
+
+	/** @return what the lobby compiled of the same files, or null */
+	public static synchronized CompiledScripts getCompiled(final String fingerprint) {
+		final Compiled known = compiled.get();
+		return (known != null) && known.fingerprint.equals(fingerprint) ? known.scripts : null;
+	}
+
+	/** {@link #getCompiled} for the game: the lobby is over, and nothing of its scripts is kept beside the game's. */
+	public static synchronized CompiledScripts takeCompiled(final String fingerprint) {
+		final CompiledScripts scripts = getCompiled(fingerprint);
+		compiled = new SoftReference<>(null);
+		if (scripts != null) {
+			ENTRIES.clear();
+		}
+		return scripts;
 	}
 
 	private static synchronized List<JassDefinitionBlock> take(final String path, final byte[] bytes,

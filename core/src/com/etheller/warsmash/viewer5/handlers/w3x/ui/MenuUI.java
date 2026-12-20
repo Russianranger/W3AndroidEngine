@@ -512,6 +512,26 @@ public class MenuUI {
 		return this.mapStart.mapLoadErrorCount();
 	}
 
+	/** Notes why the launcher's start was refused when nothing else said so. */
+	public void noteStartFailure(final Throwable cause) {
+		this.mapStart.noteStartFailure(cause);
+	}
+
+	/** Notes that the launcher asked for a map the engine's data does not have. */
+	public void noteStartMissing(final String mapFilename) {
+		this.mapStart.noteStartMissing(mapFilename);
+	}
+
+	/** Whether a refused start has said why. */
+	public boolean hasStartFailure() {
+		return (this.mapStart.mapLoadFailureReason() != null) || (this.mapStart.mapLoadFailureIssue() != MapIssue.NONE);
+	}
+
+	/** Forgets the cause of an earlier refused start. */
+	public void clearStartFailure() {
+		this.mapStart.clearStartFailure();
+	}
+
 	/** Why the last map or mission could not be started or loaded, in one line; null when none could not. */
 	public String mapLoadFailureReason() {
 		return this.mapStart.mapLoadFailureReason();
@@ -930,10 +950,12 @@ public class MenuUI {
 		}
 
 		// A hidden sprite's animation does not advance (the launcher hides the glue layers), so it never ends.
-		if ((!this.glueSpriteLayerTopRight.isVisible() || this.glueSpriteLayerTopRight.isSequenceEnded())
-				&& (!this.glueSpriteLayerTopLeft.isVisible() || this.glueSpriteLayerTopLeft.isSequenceEnded())
-				&& (!this.campaigns.getFade().isVisible() || this.campaigns.getFade().isSequenceEnded())
-				&& (!this.battleNet.getDoors().isVisible() || this.battleNet.getDoors().isSequenceEnded())) {
+		// Nor does one between two games, where the menu is not drawn: the next map does not wait for it.
+		if ((this.returnUnfinished && (this.menuState == MenuState.GOING_TO_MAP))
+				|| ((!this.glueSpriteLayerTopRight.isVisible() || this.glueSpriteLayerTopRight.isSequenceEnded())
+						&& (!this.glueSpriteLayerTopLeft.isVisible() || this.glueSpriteLayerTopLeft.isSequenceEnded())
+						&& (!this.campaigns.getFade().isVisible() || this.campaigns.getFade().isSequenceEnded())
+						&& (!this.battleNet.getDoors().isVisible() || this.battleNet.getDoors().isSequenceEnded()))) {
 			final MenuState state = this.menuState;
 			if (this.battleNet.updateMenuState(state) || this.campaigns.updateMenuState(state)
 					|| this.skirmish.updateMenuState(state) || this.profiles.updateMenuState(state)) {

@@ -18,6 +18,10 @@ public final class IntegerAsHandleInstruction implements JassInstruction {
 		this.type = type;
 	}
 
+	public HandleJassType getType() {
+		return this.type;
+	}
+
 	@Override
 	public void run(final JassThread thread) {
 		final JassValue value = thread.stackFrame.peek();

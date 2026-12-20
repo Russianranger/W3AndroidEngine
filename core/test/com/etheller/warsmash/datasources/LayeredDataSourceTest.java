@@ -86,6 +86,20 @@ class LayeredDataSourceTest {
 	}
 
 	@Test
+	void aChosenLanguagesClassicSpeechWinsOverThePackagesSpeechOfTheDataLanguage() throws Exception {
+		final DataSource data = new Files(FOOTMAN, "_hd.w3mod\\" + FOOTMAN, "sound\\footman.ogg",
+				"_locales\\eses.w3mod\\sound\\footman.ogg", "_hd.w3mod\\_locales\\enus.w3mod\\sound\\footman.ogg",
+				"_hd.w3mod\\_locales\\enus.w3mod\\sound\\grunt.ogg");
+		final DataSource spanish = LayeredDataSource.wrap(data, GraphicsSet.REFORGED, "eses", "enus");
+		// The Classic data (Spanish over English) answers for the voice it has, not the package's English one; the one it lacks stays English.
+		assertEquals("sound\\footman.ogg", text(spanish, "sound\\footman.ogg"));
+		assertEquals("_hd.w3mod\\_locales\\enus.w3mod\\sound\\grunt.ogg", text(spanish, "sound\\grunt.ogg"));
+		assertEquals("_hd.w3mod\\" + FOOTMAN, text(spanish, FOOTMAN));
+		final DataSource english = LayeredDataSource.wrap(data, GraphicsSet.REFORGED, "enus");
+		assertEquals("_hd.w3mod\\_locales\\enus.w3mod\\sound\\footman.ogg", text(english, "sound\\footman.ogg"));
+	}
+
+	@Test
 	void aMapsOwnPackagesWinInTheirGraphicsOnly() throws Exception {
 		final String icon = "replaceabletextures\\commandbuttons\\btnward.blp";
 		final String hdIcon = "replaceabletextures\\commandbuttons\\btnward.dds";

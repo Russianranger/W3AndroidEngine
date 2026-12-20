@@ -170,19 +170,6 @@ class ArenaHudLayoutTest {
 		return Math.hypot(a[0] - b[0], a[1] - b[1]) < (a[2] + b[2]);
 	}
 
-	@Test
-	void onlyThePlusOfALearnedSkillLearns() {
-		final float[] circle = { 100, 100, 40 };
-		assertTrue(HeroArenaHud.onPlus(circle, 130, 130));
-		assertTrue(HeroArenaHud.onPlus(circle, 135, 125));
-		assertFalse(HeroArenaHud.onPlus(circle, 100, 100));
-		assertFalse(HeroArenaHud.onPlus(circle, 70, 130));
-		assertFalse(HeroArenaHud.onPlus(circle, 130, 70));
-		assertFalse(HeroArenaHud.onPlus(circle, 112, 112));
-		assertFalse(HeroArenaHud.onPlus(circle, 120, 100));
-		assertFalse(HeroArenaHud.onPlus(circle, 100, 120));
-	}
-
 	private static boolean onScreen(final float[] c, final float[] screen) {
 		return ((c[0] - c[2]) >= 0) && ((c[0] + c[2]) <= screen[0]) && ((c[1] - c[2]) >= 0)
 				&& ((c[1] + c[2]) <= screen[1]);

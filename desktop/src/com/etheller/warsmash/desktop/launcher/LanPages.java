@@ -915,11 +915,23 @@ final class LanPages {
 			}
 		}
 		if (row.hostMenu) {
-			final String[] items = { this.s.glue("OPEN"), this.s.glue("CLOSED"), LanText.computer(0), LanText.computer(1),
+			// A free seat also offers moving the host there, as the first line.
+			final int lead = row.takeable ? 1 : 0;
+			final String[] menu = { this.s.glue("OPEN"), this.s.glue("CLOSED"), LanText.computer(0), LanText.computer(1),
 				LanText.computer(2) };
-			final int selected = row.kind == LanLobbyView.OPEN ? 0 : row.kind == LanLobbyView.CLOSED ? 1 : 2 + row.computerLevel;
-			g.dropdown("lanSlot" + slot, items, selected, x1, ry, nameW - 8, ph, size, true, null, choice -> {
-				if (choice == 0) {
+			final String[] items = new String[menu.length + lead];
+			if (row.takeable) {
+				items[0] = LanText.slotTake();
+			}
+			System.arraycopy(menu, 0, items, lead, menu.length);
+			final int selected = lead + (row.kind == LanLobbyView.OPEN ? 0 : row.kind == LanLobbyView.CLOSED ? 1 : 2 + row.computerLevel);
+			g.dropdown("lanSlot" + slot, items, selected, x1, ry, nameW - 8, ph, size, true, null, picked -> {
+				final int choice = picked - lead;
+				if (choice < 0) {
+					this.s.playClick();
+					this.model.takeSlot(slot);
+				}
+				else if (choice == 0) {
 					this.model.hostSlot(slot, LanProtocol.ACTION_OPEN, 0);
 				}
 				else if (choice == 1) {
@@ -934,9 +946,10 @@ final class LanPages {
 			final int state = g.hit("lanOpen" + slot, x1, ry, nameW - 8, ph);
 			if ((state & Gui.HOVER) != 0) {
 				g.image(this.s.art.image(SkinArt.ROW_HIGHLIGHT), x1 - 4, ry, nameW, ph, 0.5f);
+				g.tip(LanText.slotTake());
 			}
 			g.text(row.name, x1, ry, nameW - 8, ph, size, g.palette.text2, Align.left);
-			if (((state & Gui.CLICK) != 0) && (view.myRole == LanProtocol.ROLE_PLAYER || view.mine != null || true)) {
+			if ((state & Gui.CLICK) != 0) {
 				this.s.playClick();
 				this.model.takeSlot(slot);
 			}

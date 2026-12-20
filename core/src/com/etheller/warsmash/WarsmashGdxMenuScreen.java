@@ -549,6 +549,12 @@ public class WarsmashGdxMenuScreen implements InputProcessor, Screen, SingleMode
 		}
 		this.cameraManager.updateCamera();
 		this.menuUI.update(deltaTime);
+		if (this.menuUI.isReturnUnfinished() && !this.menuUI.isLoadingScreenShown()) {
+			// Between the game that ended and the loading screen of the one that follows, the menu's frames are
+			// not shown: they would flash the glue screens the player never asked for.
+			drawBlack();
+			return;
+		}
 		if ((this.mainInstance != null) && this.mainInstance.sequenceEnded
 				&& (((this.mainModel.getSequences().get(this.mainInstance.sequence).getFlags() & 0x1) == 0)
 						|| !this.hasPlayedStandHack)) {
@@ -561,6 +567,13 @@ public class WarsmashGdxMenuScreen implements InputProcessor, Screen, SingleMode
 
 		Gdx.gl30.glActiveTexture(GL30.GL_TEXTURE0);
 		GammaOverlay.render(this.batch);
+	}
+
+	private static void drawBlack() {
+		Gdx.gl30.glDisable(GL30.GL_SCISSOR_TEST);
+		Gdx.gl30.glClearColor(0f, 0f, 0f, 1f);
+		Gdx.gl30.glClear(GL30.GL_COLOR_BUFFER_BIT);
+		Gdx.gl30.glEnable(GL30.GL_SCISSOR_TEST);
 	}
 
 	@Override

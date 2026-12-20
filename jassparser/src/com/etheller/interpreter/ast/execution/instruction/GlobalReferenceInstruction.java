@@ -1,6 +1,7 @@
 package com.etheller.interpreter.ast.execution.instruction;
 
 import com.etheller.interpreter.ast.execution.JassThread;
+import com.etheller.interpreter.ast.execution.ThreadStopLog;
 import com.etheller.interpreter.ast.scope.GlobalScopeAssignable;
 import com.etheller.warsmash.util.Log;
 
@@ -16,8 +17,12 @@ public class GlobalReferenceInstruction implements JassInstruction {
 		final GlobalScopeAssignable global = thread.globalScope.getAssignableGlobalById(this.globalId);
 		if (global.isUninitialized()) {
 			// The original game silently stops a thread that reads a variable with no value; the game goes on.
-			Log.error("JASS thread stopped: read of a global that was never set: "
-					+ thread.globalScope.getGlobalName(this.globalId));
+			final int total = thread.globalScope.getThreadStopLog().count(null, ThreadStopLog.UNSET_GLOBAL,
+					thread.instructionPtr, this.globalId);
+			if (total != 0) {
+				Log.error("JASS thread stopped: read of a global that was never set: "
+						+ thread.globalScope.getGlobalName(this.globalId) + ThreadStopLog.suffix(total));
+			}
 			thread.halt();
 			return;
 		}

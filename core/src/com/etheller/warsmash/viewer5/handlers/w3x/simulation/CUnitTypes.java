@@ -89,7 +89,7 @@ final class CUnitTypes {
 		CUnitStats.computeAllDerivedFields(self);
 
 		if (updateArt) {
-			self.placement.flyHeight = self.unitType.getDefaultFlyingHeight();
+			self.placement.flyHeight = self.unitType.getStartFlyHeight();
 		}
 		self.placement.turnRate = self.unitType.getTurnRate();
 		self.placement.propWindow = self.unitType.getPropWindow();

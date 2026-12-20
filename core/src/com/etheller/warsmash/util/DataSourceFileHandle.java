@@ -98,6 +98,20 @@ public class DataSourceFileHandle extends FileHandle {
 		return path;
 	}
 
+	/** The path under each extension a sound can be stored in, the path as asked first; the path itself for none. */
+	public static String[] soundNames(final String path) {
+		if (!isSoundPath(path)) {
+			return new String[] { path };
+		}
+		final String basePath = path.substring(0, path.lastIndexOf('.'));
+		final String[] names = new String[SOUND_EXTENSIONS.length + 1];
+		names[0] = path;
+		for (int i = 0; i < SOUND_EXTENSIONS.length; i++) {
+			names[i + 1] = basePath + SOUND_EXTENSIONS[i];
+		}
+		return names;
+	}
+
 	public static boolean isSoundPath(final String path) {
 		final int dotIndex = path.lastIndexOf('.');
 		if ((dotIndex == -1) || (dotIndex < Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')))) {

@@ -2,10 +2,8 @@ package com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.channel;
 
 import com.etheller.warsmash.units.GameObject;
 import com.etheller.warsmash.util.War3ID;
-import com.etheller.warsmash.viewer5.handlers.w3x.save.SavedTransient;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
-import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CWidget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.CAbilityPointTargetSpellBase;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTarget;
@@ -14,8 +12,6 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.AbilityTargetC
 /** Channel that targets a point. */
 public class CAbilityChannelPointTarget extends CAbilityPointTargetSpellBase implements ChannelAbility {
 	private final ChannelSpell spell = new ChannelSpell();
-	@SavedTransient
-	private boolean widgetOrder;
 
 	@Override
 	public ChannelSpell getChannelSpell() {
@@ -46,25 +42,10 @@ public class CAbilityChannelPointTarget extends CAbilityPointTargetSpellBase imp
 		}
 	}
 
-	// Measured on 1.29: a unit order to a point Channel ability is taken even where a point order is refused (the first
-	// Channel ability of the order has no target).
-	@Override
-	public void checkCanTargetWidgetPosition(final CSimulation game, final CUnit unit, final int playerIndex,
-			final int orderId, final CWidget widget, final AbilityPointTarget point,
-			final AbilityTargetCheckReceiver<AbilityPointTarget> receiver) {
-		this.widgetOrder = true;
-		try {
-			super.checkCanTargetWidgetPosition(game, unit, playerIndex, orderId, widget, point, receiver);
-		}
-		finally {
-			this.widgetOrder = false;
-		}
-	}
-
 	@Override
 	protected void innerCheckCanTarget(final CSimulation game, final CUnit unit, final int orderId,
 			final AbilityPointTarget target, final AbilityTargetCheckReceiver<AbilityPointTarget> receiver) {
-		if (!this.widgetOrder && game.getAbilityData().isChannelPointOrderRefused(this.spell.getBaseOrderId())) {
+		if (game.isChannelPointOrderRefused(this.spell.getBaseOrderId())) {
 			receiver.orderIdNotAccepted();
 			return;
 		}
@@ -73,6 +54,7 @@ public class CAbilityChannelPointTarget extends CAbilityPointTargetSpellBase imp
 
 	@Override
 	public boolean doEffect(final CSimulation simulation, final CUnit caster, final AbilityTarget target) {
+		this.spell.showCastArt(simulation, caster, this, target);
 		return this.spell.begin(simulation, caster, this);
 	}
 

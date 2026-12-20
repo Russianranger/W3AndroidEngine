@@ -6,6 +6,7 @@ import static com.etheller.warsmash.input.touch.ArenaSetting.BUTTON_HOLD_MS;
 import static com.etheller.warsmash.input.touch.ArenaSetting.BUTTON_TAP_MS;
 import static com.etheller.warsmash.input.touch.ArenaSetting.CAMERA_FOLLOW;
 import static com.etheller.warsmash.input.touch.ArenaSetting.CAMERA_SMOOTH_MS;
+import static com.etheller.warsmash.input.touch.ArenaSetting.CAST_WHEEL;
 import static com.etheller.warsmash.input.touch.ArenaSetting.DENY_BUTTON;
 import static com.etheller.warsmash.input.touch.ArenaSetting.DOUBLE_TAP_MS;
 import static com.etheller.warsmash.input.touch.ArenaSetting.FOLLOW_CLONES;
@@ -34,7 +35,7 @@ public enum ArenaOptions {
 	MINIONS("options_arena_minions", MINION_FOLLOW, FOLLOW_SUMMONS, FOLLOW_CLONES, FOLLOW_HIRED, MINION_ATTACK,
 			MINION_TOWER_AVOID, FOLLOW_DISTANCE),
 	CAMERA("options_arena_camera", CAMERA_FOLLOW, CAMERA_SMOOTH_MS),
-	ATTACK("options_arena_attack", ATTACK_RESUME, TARGET_MARKER, DENY_BUTTON, ATTACK_REACH_PCT),
+	ATTACK("options_arena_attack", ATTACK_RESUME, TARGET_MARKER, DENY_BUTTON, CAST_WHEEL, ATTACK_REACH_PCT),
 	STICK("options_arena_stick", DOUBLE_TAP_MS, BUTTON_TAP_MS, BUTTON_HOLD_MS, STICK_TAP_MS, STICK_DEAD_ZONE),
 	/** Ends with the button that opens the editor of the stick and the ability buttons. */
 	SCREEN("options_arena_screen", HERO_BAR, MULTIBOARD, RESELECT_HERO, ITEM_PICKUP);

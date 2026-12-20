@@ -1,11 +1,13 @@
 package com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.skills;
 
+import com.etheller.warsmash.util.WarsmashConstants;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.PrimaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.SequenceUtils;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CReleaseCheats;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.inventory.CAbilityInventory;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.CAbilitySpellBase;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehavior;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehaviorCategory;
@@ -20,8 +22,11 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 	protected final CUnit unit;
 	protected final CAbilitySpellBase ability;
 	private int castStartTick = 0;
+	/** When the casting time ends and the cast event fires; 0 when there is none to wait for. */
+	private int castEventTick = 0;
 	private boolean doneEffect = false;
 	private boolean channeling = true;
+	private boolean channeled;
 	private boolean castEventsFired = false;
 	private final CExactExpiry castPoint = new CExactExpiry();
 	private boolean castPointStarted = false;
@@ -35,9 +40,11 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 
 	public CBehaviorNoTargetSpellBase reset() {
 		this.castStartTick = 0;
+		this.castEventTick = 0;
 		this.castPointStarted = false;
 		this.doneEffect = false;
 		this.channeling = true;
+		this.channeled = false;
 		this.castEventsFired = false;
 		return this;
 	}
@@ -53,6 +60,11 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 	}
 
 	@Override
+	public boolean leavesAnimation() {
+		return this.doneEffect && (!this.channeled || !this.ability.hasCastBackswing());
+	}
+
+	@Override
 	public CBehavior update(final CSimulation simulation) {
 		if (this.doneEffect && this.channeling) {
 			// A one-shot cast animation plays once, a channel keeps its animation running until it ends.
@@ -61,17 +73,42 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 		}
 		if (this.castStartTick == 0) {
 			this.castStartTick = simulation.getGameTurnTick();
-			this.unit.getUnitAnimationListener().playAnimation(true, this.ability.getCastingPrimaryTag(),
-					this.ability.getCastingSecondaryTags(), 1.0f, true);
 			if (!this.castEventsFired && this.ability.firesSpellEvents()) {
 				this.castEventsFired = true;
 				final CBehavior prevBeh = this.unit.getCurrentBehavior();
 				this.unit.fireSpellEvents(simulation, JassGameEventsWar3.EVENT_UNIT_SPELL_CHANNEL, this.ability, null);
-				this.unit.fireSpellEvents(simulation, JassGameEventsWar3.EVENT_UNIT_SPELL_CAST, this.ability, null);
+				final int castingTicks = this.ability.isCastingTimeBeforeCast() && !this.ability.isInstantCast()
+						? Math.round(this.ability.getCastingTime() / WarsmashConstants.SIMULATION_STEP_TIME) : 0;
+				if (castingTicks > 0) {
+					this.castEventTick = this.castStartTick + castingTicks;
+					this.unit.getUnitAnimationListener().playAnimation(false, PrimaryTag.STAND,
+							SequenceUtils.EMPTY, 1.0f, true);
+				}
+				else {
+					this.unit.fireSpellEvents(simulation, JassGameEventsWar3.EVENT_UNIT_SPELL_CAST, this.ability, null);
+				}
 				if (this.unit.getCurrentBehavior() != prevBeh) {
 					return this.unit.getCurrentBehavior();
 				}
 			}
+			if (this.castEventTick == 0) {
+				startCastAnimation();
+			}
+		}
+		if (this.castEventTick > 0) {
+			// Measured on 1.29: the casting time runs between the channel and cast events, and the cast point and the
+			// cast animation start at the cast event.
+			if (simulation.getGameTurnTick() < this.castEventTick) {
+				return this;
+			}
+			this.castEventTick = 0;
+			this.castStartTick = simulation.getGameTurnTick();
+			final CBehavior prevBeh = this.unit.getCurrentBehavior();
+			this.unit.fireSpellEvents(simulation, JassGameEventsWar3.EVENT_UNIT_SPELL_CAST, this.ability, null);
+			if (this.unit.getCurrentBehavior() != prevBeh) {
+				return this.unit.getCurrentBehavior();
+			}
+			startCastAnimation();
 		}
 		if (!this.castPointStarted) {
 			this.castPointStarted = true;
@@ -95,16 +132,45 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 		return this;
 	}
 
+	/**
+	 * Measured on 1.29: the cast animation starts after the channel and cast events, with a Stand queued behind it, and
+	 * nothing replaces it or the animation a script sets around the effect. A spell of an item plays none.
+	 */
+	private void startCastAnimation() {
+		if (isItemSpellCast()) {
+			return;
+		}
+		this.unit.getUnitAnimationListener().playAnimation(true, this.ability.getCastingPrimaryTag(),
+				this.ability.getCastingSecondaryTags(), 1.0f, true);
+		this.unit.getUnitAnimationListener().queueAnimation(PrimaryTag.STAND, SequenceUtils.EMPTY, true);
+	}
+
+	/**
+	 * Measured on 1.29: a Channel spell puts its caster to Stand when it ends, between the finish and the endcast event,
+	 * also over an animation of a script; other spells do not.
+	 */
+	private void finishCastAnimation() {
+		if (!this.ability.hasCastBackswing()) {
+			this.unit.getUnitAnimationListener().playAnimation(true, PrimaryTag.STAND, SequenceUtils.EMPTY, 1.0f, true);
+		}
+	}
+
+	/** Measured on 1.29: a spell cast from an item has no cast point and no backswing, whatever the unit's. */
 	private float castPointTime() {
-		return this.ability.isInstantCast() ? 0 : this.unit.getUnitType().getCastPoint();
+		return (this.ability.isInstantCast() || isItemSpellCast()) ? 0 : this.unit.getUnitType().getCastPoint();
 	}
 
 	private float backswingEndTime() {
-		if (this.ability.isInstantCast()) {
+		if (this.ability.isInstantCast() || isItemSpellCast()) {
 			return 0;
 		}
 		return this.ability.hasCastBackswing() ? castPointTime() + this.unit.getUnitType().getCastBackswingPoint()
 				: castPointTime();
+	}
+
+	private boolean isItemSpellCast() {
+		final CAbilityInventory inventory = this.unit.getInventoryData();
+		return (inventory != null) && inventory.isItemSpellCast(this.ability);
 	}
 
 	private boolean backswingOver(final CSimulation simulation) {
@@ -147,9 +213,9 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 				simulation.unitLoopSoundEffectEvent(this.unit, this.ability.getAlias());
 			} else {
 				simulation.unitSoundEffectEvent(this.unit, this.ability.getAlias());
-				this.unit.getUnitAnimationListener().queueAnimation(PrimaryTag.STAND, SequenceUtils.EMPTY, true);
 			}
 		}
+		this.channeled |= this.channeling;
 		this.channeling = this.channeling && this.ability.doChannelTick(simulation, this.unit, null);
 		if (wasEffectDone && wasChanneling && !this.channeling) {
 			endChannel(simulation, false);
@@ -187,6 +253,7 @@ public class CBehaviorNoTargetSpellBase implements CBehavior {
 			this.castEventsFired = false;
 			if (!interrupted && this.doneEffect) {
 				this.unit.fireSpellEvents(game, JassGameEventsWar3.EVENT_UNIT_SPELL_FINISH, this.ability, null);
+				finishCastAnimation();
 			}
 			this.unit.fireSpellEvents(game, JassGameEventsWar3.EVENT_UNIT_SPELL_ENDCAST, this.ability, null);
 		}

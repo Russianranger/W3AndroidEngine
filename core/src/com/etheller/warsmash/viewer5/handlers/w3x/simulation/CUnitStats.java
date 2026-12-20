@@ -421,7 +421,7 @@ final class CUnitStats {
 				self.movement.moveDisabled = true;
 			} else {
 				if (self.movement.moveDisabled) {
-					self.setFlyHeight(self.unitType.getDefaultFlyingHeight());
+					self.setFlyHeight(self.unitType.getStartFlyHeight());
 					self.movement.moveDisabled = false;
 				}
 			}

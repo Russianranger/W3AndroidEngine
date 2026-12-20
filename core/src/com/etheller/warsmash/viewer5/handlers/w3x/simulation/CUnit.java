@@ -290,6 +290,7 @@ public class CUnit extends CWidget implements GoneFromGame {
 	// The skin a script gave the unit (BlzSetUnitSkin); null is the unit's own type.
 	private War3ID scriptSkinId;
 	private int scriptPauseCount;
+	private boolean scriptPaused;
 	private boolean heroGlowAllowed = true;
 	private boolean teamGlowShown = true;
 	static final float DEFAULT_RESCUE_RANGE = 414.5f;
@@ -366,7 +367,7 @@ public class CUnit extends CWidget implements GoneFromGame {
 		this.stats.maxSpeed = maxSpeed;
 		this.stats.minSpeed = minSpeed;
 		this.stats.baseSpeed = speed;
-		this.placement.flyHeight = unitType.getDefaultFlyingHeight();
+		this.placement.flyHeight = unitType.getStartFlyHeight();
 		this.placement.turnRate = unitType.getTurnRate();
 		this.placement.propWindow = unitType.getPropWindow();
 		this.unitType = unitType;
@@ -2174,6 +2175,7 @@ public class CUnit extends CWidget implements GoneFromGame {
 		if (paused && !wasPaused) {
 			interruptChannel(game);
 		}
+		this.scriptPaused = paused;
 		setPaused(paused);
 		if (paused && !wasPaused && this.paused) {
 			CUnitPlacement.separateFromOverlapping(this, game);
@@ -2184,12 +2186,24 @@ public class CUnit extends CWidget implements GoneFromGame {
 	public void pauseCounted(final boolean paused, final CSimulation game) {
 		if (paused) {
 			if (this.scriptPauseCount++ == 0) {
+				// Only PauseUnit is known to turn orders away.
+				final boolean refusesOrders = this.scriptPaused;
 				pauseByScript(true, game);
+				this.scriptPaused = refusesOrders;
 			}
 		}
 		else if ((this.scriptPauseCount > 0) && (--this.scriptPauseCount == 0)) {
+			this.scriptPaused = false;
 			setPaused(false);
 		}
+	}
+
+	/**
+	 * Measured on 1.29: a unit that a script paused takes no order (move, attack, attack-move) until it is unpaused,
+	 * and the order is not kept for later.
+	 */
+	public boolean isScriptPaused() {
+		return this.scriptPaused && this.paused;
 	}
 
 	public boolean isHeroGlowAllowed() {
@@ -2386,6 +2400,11 @@ public class CUnit extends CWidget implements GoneFromGame {
 	/** The seconds the item at a queue place takes from start to end, for the interface to add up a wait. */
 	public float getBuildQueueItemTime(final CSimulation simulation, final int index) {
 		return CUnitProduction.buildQueueItemTime(this, simulation, index);
+	}
+
+	/** The game turn this unit was last killed on, which its body lying down and a revival leave as it was. */
+	public int getKilledTurnTick() {
+		return this.death.killedTurnTick;
 	}
 
 	/** The game turn this unit last died on, which a revival leaves as it was. */

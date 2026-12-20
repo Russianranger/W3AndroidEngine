@@ -1,7 +1,10 @@
 package com.etheller.warsmash.parsers.jass;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -538,10 +541,16 @@ public final class CommonSupplement {
 	 */
 	public static String missingFrom(final String commonJ) {
 		final Set<String> declared = new HashSet<>();
+		final Set<String> knownTypes = new HashSet<>(Arrays.asList("handle", "integer", "real", "boolean", "string",
+				"code", "nothing"));
 		final Matcher matcher = DECLARED.matcher(withoutComments(commonJ));
 		while (matcher.find()) {
 			declared.add(matcher.group(2).toLowerCase(Locale.US));
+			if (matcher.group(1).equals("type")) {
+				knownTypes.add(matcher.group(2).toLowerCase(Locale.US));
+			}
 		}
+		final StringBuilder prefix = new StringBuilder();
 		final StringBuilder source = new StringBuilder();
 		final Set<String> added = new LinkedHashSet<>();
 		for (final String entry : ENTRIES) {
@@ -549,9 +558,35 @@ public final class CommonSupplement {
 			if (declared.contains(name.toLowerCase(Locale.US)) || !added.add(name)) {
 				continue;
 			}
+			// Data older than the types a native names (agent before 1.23, mousebuttontype before 1.29) does not
+			// declare them either; a type left unknown fails the whole script.
+			for (final String type : typesOf(entry)) {
+				if (knownTypes.add(type.toLowerCase(Locale.US))) {
+					prefix.append("type ").append(type).append(" extends handle\n");
+				}
+			}
+			if (entry.startsWith("type ")) {
+				knownTypes.add(name.toLowerCase(Locale.US));
+			}
 			source.append(declaration(entry)).append('\n');
 		}
-		return source.toString();
+		return prefix.append(source).toString();
+	}
+
+	/** The types an entry needs before it: the base of a type, the parameters and the return type of a native. */
+	private static List<String> typesOf(final String entry) {
+		final List<String> types = new ArrayList<>();
+		if (entry.startsWith("type ")) {
+			types.add(entry.split(" ")[2]);
+			return types;
+		}
+		final int open = entry.indexOf('(');
+		final int close = entry.lastIndexOf(')');
+		if (close > open + 1) {
+			types.addAll(Arrays.asList(entry.substring(open + 1, close).split(",")));
+		}
+		types.add(entry.substring(close + 2).trim());
+		return types;
 	}
 
 	private static String nameOf(final String entry) {

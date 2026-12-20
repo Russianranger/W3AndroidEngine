@@ -353,6 +353,8 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 
 	final Set<String> selectedSplatModelKeys = new HashSet<>();
 	public List<RenderWidget> selected = new ArrayList<>();
+	/** Whether a selected unit was not in a frame yet when its circle was made. */
+	boolean selectionAwaitsFrame;
 	final Set<String> mouseHighlightSplatModelKeys = new HashSet<>();
 	final List<RenderWidget> mouseHighlightWidgets = new ArrayList<>();
 	DataTable unitAckSoundsTable;
@@ -1682,6 +1684,7 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 				MapViewerUpdate.playExtraSteps(this, simulationStart);
 			}
 			this.widgets.updateFresh(this);
+			MapViewerSelection.recolorAwaitedCircles(this);
 			PerfStats.end(PerfStats.Section.SIMULATION);
 			if (this.mapFog != null) {
 				this.mapFog.update();
@@ -2267,6 +2270,16 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 		}
 		}
 		return this.firstFrameStage == FIRST_FRAME_DONE;
+	}
+
+	/**
+	 * What a loaded save has in place of {@link #prepareFirstFrameNext}, which plays steps of the game: the models of its
+	 * units, which are known only once it is read and would else be missing under their life bars at first.
+	 *
+	 * @return whether they are all there
+	 */
+	public boolean prepareSavedGameModelsNext() {
+		return NO_RENDER || finishUrgentModelsNext(MapLoader.SLICE_NANOS);
 	}
 
 	/** The part of {@link #prepareFirstFrameNext} done, for the loading bar: the steps take most of it. */
@@ -3138,6 +3151,17 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 		return this.unitToRenderPeer.get(unit);
 	}
 
+	/** The render peer of the unit with the handle, null for none; looked up by scanning, so not for every frame. */
+	public RenderUnit getRenderPeerOfHandle(final int handleId) {
+		SimThreadGuard.assertGl();
+		for (final Map.Entry<CUnit, RenderUnit> entry : this.unitToRenderPeer.entrySet()) {
+			if (entry.getKey().getHandleId() == handleId) {
+				return entry.getValue();
+			}
+		}
+		return null;
+	}
+
 	public int getMissileTeamColor(final CUnit source) {
 		final RenderUnit renderPeer = getRenderPeer(source);
 		if (renderPeer != null) {
@@ -3996,7 +4020,7 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 			if (hasDeferredTextures() && !((nextTask == this.deferredTexturesTask) && this.texturesNotReady)) {
 				addNextTask(this.deferredTexturesTask);
 			}
-			if (this.loadMapTasks.isEmpty() && War3MapViewer.this.deferModelsWhileLoading && hasPendingModels()) {
+			if (this.loadMapTasks.isEmpty() && War3MapViewer.this.deferModelsWhileLoading && hasPendingModelsToBuild()) {
 				this.loadMapTasks.addFirst(this::finishModels);
 			}
 			final boolean done = this.loadMapTasks.isEmpty();
@@ -4049,7 +4073,7 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 
 		/** Builds the models the helper has read, and waits for it while too many are not built. */
 		private void keepModelsComing() {
-			if (!hasPendingModels()) {
+			if (!hasPendingModelsToBuild()) {
 				return;
 			}
 			buildReadyModels(SLICE_NANOS / 2);
@@ -4063,7 +4087,7 @@ public class War3MapViewer extends AbstractMdxModelViewer implements MdxAssetLoa
 		/** The end of the loading: the models the helper is still at are built before the game starts. */
 		private void finishModels() {
 			buildReadyModels(SLICE_NANOS);
-			if (hasPendingModels()) {
+			if (hasPendingModelsToBuild()) {
 				LockSupport.parkNanos(1_000_000L);
 				this.loadMapTasks.addFirst(this::finishModels);
 			}

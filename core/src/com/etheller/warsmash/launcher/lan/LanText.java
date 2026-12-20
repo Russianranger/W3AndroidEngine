@@ -52,6 +52,10 @@ public final class LanText {
 		return t("lan_slot_open");
 	}
 
+	public static String slotTake() {
+		return t("lan_slot_take");
+	}
+
 	public static String slotClosed() {
 		return t("lan_slot_closed");
 	}

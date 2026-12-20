@@ -52,6 +52,9 @@ import com.etheller.warsmash.viewer5.handlers.w3x.environment.PathingGrid.Remova
 import com.etheller.warsmash.viewer5.handlers.w3x.environment.PathingGrid;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.build.AbstractCAbilityBuild;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.channel.CAbilityChannelPointTarget;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.channel.CAbilityChannelUnitOrPointTarget;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.channel.ChannelAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.item.shop.CAbilitySellItems;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.item.shop.CAbilitySellUnits;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.listeners.CUnitSpellEffectListener;
@@ -114,6 +117,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.quest.CQuestLog;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.region.CRegionManager;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.state.FalseTimeOfDay;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerJassBase;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerFacing;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerFlyHeight;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerQueue;
@@ -200,9 +204,16 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 	private final Map<Integer, CDestructable> handleIdToDestructable = new HashMap<>();
 	private final Map<Integer, CItem> handleIdToItem = new HashMap<>();
 	private final Map<Integer, CAbility> handleIdToAbility = new HashMap<>();
+	/** By order id: whether the first Channel ability a unit got that answers to the order takes a point. */
+	private Map<Integer, Boolean> channelOrderTakesPoint = new HashMap<>();
 	private CTimerQueue timerQueue = new CTimerQueue();
 	@SavedTransient
 	private transient CUnitClock unitClock;
+	/** What the interface reads of script timers that revive heroes; a loaded game starts it again. */
+	@SavedTransient
+	private transient HeroRevivalWatch revivalWatch;
+	@SavedTransient
+	private transient HeroRevivalWatch.Probe revivalProbe;
 	/** The queue as games saved before {@link #timerQueue} kept it, a sorted list; moved into that one when used. */
 	private LinkedList<CTimer> activeTimers;
 	private final List<CTimer> addedTimers = new ArrayList<>();
@@ -1133,6 +1144,21 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 
 	protected void onAbilityAddedToUnit(final CUnit unit, final CAbility ability) {
 		this.handleIdToAbility.put(ability.getHandleId(), ability);
+		if (ability instanceof ChannelAbility) {
+			this.channelOrderTakesPoint.putIfAbsent(((ChannelAbility) ability).getChannelSpell().getBaseOrderId(),
+					(ability instanceof CAbilityChannelPointTarget)
+							|| (ability instanceof CAbilityChannelUnitOrPointTarget));
+		}
+	}
+
+	/**
+	 * Measured on 1.29: the first Channel ability any unit of the game got that answers to an order gives the order its
+	 * target type, and while that is no target or a unit the script cannot give the order to a point, whatever ability
+	 * of the unit answers to it. The player's own orders are taken all the same.
+	 */
+	public boolean isChannelPointOrderRefused(final int baseOrderId) {
+		return (this.scriptPointOrder || this.scriptTargetOrder)
+				&& Boolean.FALSE.equals(this.channelOrderTakesPoint.get(baseOrderId));
 	}
 
 	protected void onAbilityRemovedFromUnit(final CUnit unit, final CAbility ability) {
@@ -1921,6 +1947,9 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 			// The new game seeded a stream of its own; the save's game had none, and takes it from its main stream.
 			this.combatRandom = null;
 		}
+		if (fieldNames.contains("channelOrderTakesPoint")) {
+			this.channelOrderTakesPoint = new HashMap<>();
+		}
 		if (fieldNames.contains("timerQueue")) {
 			// The save keeps its timers in the list it was made with; the new game's own are not the save's.
 			this.timerQueue = new CTimerQueue();
@@ -2001,6 +2030,56 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 			this.unitClock = new CUnitClock();
 		}
 		return this.unitClock;
+	}
+
+	public HeroRevivalWatch getRevivalWatch() {
+		if (this.revivalWatch == null) {
+			this.revivalWatch = new HeroRevivalWatch();
+		}
+		return this.revivalWatch;
+	}
+
+	/** Reads a script timer for {@link HeroRevivalWatch}. */
+	public HeroRevivalWatch.Probe getRevivalProbe() {
+		if (this.revivalProbe == null) {
+			this.revivalProbe = new HeroRevivalWatch.Probe() {
+				@Override
+				public boolean running(final Object timer) {
+					return ((CTimer) timer).isRunning();
+				}
+
+				@Override
+				public boolean repeats(final Object timer) {
+					return ((CTimer) timer).isRepeats();
+				}
+
+				@Override
+				public float remaining(final Object timer) {
+					return ((CTimer) timer).getRemaining(CSimulation.this);
+				}
+
+				@Override
+				public int startTick(final Object timer) {
+					return (int) Math.round(((CTimer) timer).getScheduleTime() / WarsmashConstants.SIMULATION_STEP_TIME);
+				}
+
+				@Override
+				public double startTime(final Object timer) {
+					return ((CTimer) timer).getScheduleTime();
+				}
+
+				@Override
+				public float timeout(final Object timer) {
+					return ((CTimer) timer).getTimeoutTime();
+				}
+
+				@Override
+				public Object handlerKey(final Object timer) {
+					return timer instanceof CTimerJassBase ? ((CTimerJassBase) timer).getHandlerKey() : null;
+				}
+			};
+		}
+		return this.revivalProbe;
 	}
 
 	public long nextTimerSequence() {
@@ -2840,11 +2919,16 @@ public class CSimulation implements CPlayerAPI, CSightWorld, HandleIdSource, Sav
 		}
 	}
 
+	private static final float MIN_SCRIPT_HEIGHT = 0.01f;
+
 	/**
 	 * A script's SetUnitFlyHeight: at a positive rate the height moves toward the target that many units per second,
 	 * replacing a change still under way; otherwise it is set at once.
 	 */
-	public void setUnitFlyHeight(final CUnit unit, final float height, final float rate) {
+	public void setUnitFlyHeight(final CUnit unit, float height, final float rate) {
+		// Measured on 1.29: a script cannot take a unit below the type's minimum height ("Movement - Height Minimum"),
+		// and never to the ground or below it: even 0 reads back as a hundredth.
+		height = Math.max(height, Math.max(unit.getUnitType().getMoveFloor(), MIN_SCRIPT_HEIGHT));
 		final CTimerFlyHeight running = this.flyHeightChanges.remove(unit);
 		if (running != null) {
 			running.setRepeats(false);

@@ -45,5 +45,13 @@ public interface CBehavior {
 		return false;
 	}
 
+	/**
+	 * Whether the unit keeps the animation it has when this behavior ends by itself and leaves it idle: a spell with no
+	 * channel, whose caster plays its cast animation, or the one a script set, to the end.
+	 */
+	default boolean leavesAnimation() {
+		return false;
+	}
+
 	public <T> T visit(CBehaviorVisitor<T> visitor);
 }

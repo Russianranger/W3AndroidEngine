@@ -143,6 +143,22 @@ class LanLobbyViewTest {
 	}
 
 	@Test
+	void everyoneInTheLobbyCanTakeAFreeSeatButNotAClosedOrComputerOne() {
+		final LanMessages.LobbyState s = lobby(4);
+		human(s, 0, 0, "Host");
+		human(s, 1, 1, "Guest");
+		s.slots.get(2).kind = LanProtocol.SLOT_CLOSED;
+		s.slots.get(3).kind = LanProtocol.SLOT_OPEN;
+		for (final int me : new int[] { 0, 1 }) {
+			final LanLobbyView view = LanLobbyView.of(s, me, null, -1);
+			assertFalse(view.rows.get(0).takeable);
+			assertFalse(view.rows.get(2).takeable);
+			assertTrue(view.rows.get(3).takeable);
+		}
+		assertFalse(LanLobbyView.of(s, LanProtocol.NO_PARTICIPANT, null, -1).rows.get(3).takeable);
+	}
+
+	@Test
 	void aTeamBeyondTheSeatsIsShownWithinThem() {
 		final LanMessages.LobbyState s = lobby(4);
 		s.slots.get(2).team = 9;

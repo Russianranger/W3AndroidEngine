@@ -48,6 +48,11 @@ public class CAbilityEntangleGoldMine extends CAbilityTargetSpellBase {
 	}
 
 	@Override
+	public boolean isCastingTimeBeforeCast() {
+		return false;
+	}
+
+	@Override
 	public void onRemoveDisabled(final CSimulation game, final CUnit unit) {
 		if (this.entangledMine != null) {
 			unentangle(game);

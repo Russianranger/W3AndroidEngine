@@ -4,15 +4,18 @@ import java.util.EnumSet;
 import java.util.Map;
 
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CReleaseCheats;
+import com.etheller.warsmash.units.GameObject;
 import com.etheller.warsmash.viewer5.handlers.w3x.SequenceUtils;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.PrimaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.SecondaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CUnit;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CWidget;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.data.CAbilityData;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTarget;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTargetVisitor;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.ability.AbilityBuilderActiveAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilitybuilder.core.ABLocalStoreKeys;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CAbstractRangedBehavior;
@@ -21,6 +24,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CBehavior
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CExactExpiry;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.JassGameEventsWar3;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.enumtypes.CEffectType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.BooleanAbilityActivationReceiver;
 
 public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior implements ABBehavior {
@@ -39,6 +43,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 	private boolean doneCastTime = false;
 	private boolean doneEffect = false;
 	private boolean channeling = false;
+	private boolean channeled;
 	private boolean preventReInterrupt = false;
 
 	private int castId = 0;
@@ -85,6 +90,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 		}
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		cancelBackswing(game);
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
@@ -112,6 +118,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 		}
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		cancelBackswing(game);
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
@@ -138,6 +145,11 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 	}
 
 	@Override
+	public boolean leavesAnimation() {
+		return this.doneEffect && !this.channeled;
+	}
+
+	@Override
 	public boolean isInBackswing() {
 		return this.doneEffect && !this.channeling;
 	}
@@ -146,6 +158,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 	public CBehavior reset(final CSimulation game, final AbilityPointTarget target, final boolean autoOrder) {
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		cancelBackswing(game);
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
@@ -171,6 +184,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 			final boolean autoOrder) {
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		cancelBackswing(game);
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
@@ -250,7 +264,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 
 			if (!instant && this.castTimeEndTick > 0) {
 				this.unit.getUnitAnimationListener().playAnimation(false, PrimaryTag.STAND,
-						EnumSet.of(SecondaryTag.CHANNEL), 1.0f, true);
+						SequenceUtils.EMPTY, 1.0f, true);
 			}
 		}
 
@@ -414,6 +428,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 	private void restartCast() {
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		this.localStore.put(ABLocalStoreKeys.CHANNELING, false);
 	}
@@ -494,6 +509,7 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 				this.unit.setMana(Math.max(0, this.unit.getMana() - manaCost));
 			}
 
+			showCastTimeTargetArt(game);
 			this.ability.runEndCastingActions(game, unit, orderId);
 			if (this.unit.getInventoryData() != null) {
 				this.unit.getInventoryData().onItemAbilityEffect(game, this.unit, this.ability);
@@ -501,12 +517,39 @@ public class CBehaviorAbilityBuilderBase extends CAbstractRangedBehavior impleme
 			this.channeling = (boolean) localStore.get(ABLocalStoreKeys.CHANNELING);
 
 		}
+		this.channeled |= this.channeling;
 		this.channeling = this.channeling && this.doChannelTick(game, this.unit, this.target);
 		if (wasEffectDone && wasChanneling && !this.channeling) {
 			endChannel(game, false);
 			return this.unit.pollNextOrderBehavior(game);
 		}
 		return null;
+	}
+
+	/**
+	 * Measured on 1.29: the Targetart of an ability plays on the target unit when the spell takes effect, apart from the
+	 * art its buff carries. The stock spells of this kind keep their art on the buff or draw it in their own actions; a
+	 * map's copy that names a Targetart the base spell has none of gets it here.
+	 */
+	private void showCastTimeTargetArt(final CSimulation game) {
+		final CUnit targetUnit = (this.target == null) ? null : this.target.visit(AbilityTargetVisitor.UNIT);
+		if (targetUnit == null) {
+			return;
+		}
+		final CAbilityData abilityData = game.getAbilityData();
+		final GameObject data = abilityData.getEditorData(this.ability.getAlias().asStringValue());
+		if ((data == null) || data.getField("Targetart").isEmpty()) {
+			return;
+		}
+		final String code = data.readSLKTag("code");
+		if ((code == null) || code.equals(this.ability.getAlias().asStringValue())) {
+			return;
+		}
+		final GameObject base = abilityData.getEditorData(code);
+		if ((base != null) && !base.getField("Targetart").isEmpty()) {
+			return;
+		}
+		game.createTemporarySpellEffectOnUnit(targetUnit, this.ability.getAlias(), CEffectType.TARGET);
 	}
 
 	/** An item ability of an item that is in no inventory slot is used the moment it is picked up; a carried item casts. */

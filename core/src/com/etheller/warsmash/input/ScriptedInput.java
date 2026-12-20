@@ -14,6 +14,7 @@ import com.etheller.warsmash.input.touch.PointerEvent;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
 import com.etheller.warsmash.WarsmashGdxMapScreen;
 import com.etheller.warsmash.util.Log;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.campaign.CSaveStorage;
 
 /**
  * Test input: a text file named by the system property {@value #PROPERTY} that a test tool appends lines to while the
@@ -30,15 +31,20 @@ import com.etheller.warsmash.util.Log;
  * <li>{@code tap X Y}: a finger down and up at window pixel X Y through the touch scheme's own input (windows and
  * lists of the Hero Arena, which only take fingers); {@code swipe X Y X2 Y2}: a finger down at X Y, moved to X2 Y2 in
  * steps, up there (scrolls a list)</li>
+ * <li>{@code save NAME}, {@code load NAME}: the game is saved to, or loaded from, the profile's saved game NAME as the game
+ * menu does; {@code restart}: Restart Mission</li>
  * <li>{@code arena PART [INDEX] [hold MS] [to X Y] [keep MS]}: a finger on a part of the Hero Arena console (attack, deny, ability,
  * minion, item, portrait; INDEX from 0 for the last three; ring for the left thumb's stick), held MS milliseconds, and
  * moved to window pixel X Y before it lets go, when given and then kept there for KEEP milliseconds (a number with a sign, +40 or -40, is a distance from the
  * part). Needs the touch scheme with the Hero Arena layout.</li>
+ * <li>{@code stick DX DY MS}: a second finger leans the Hero Arena stick by DX DY pixels for MS milliseconds, while the
+ * lines after it are played</li>
  * </ul>
  */
 public final class ScriptedInput {
 	public static final String PROPERTY = "warsmash.uiinput";
 	private static final int CHECK_FRAMES = 4;
+	private static final int STICK_FINGER = 1;
 
 	private final File file;
 	private final ArrayDeque<String[]> queue = new ArrayDeque<>();
@@ -58,6 +64,9 @@ public final class ScriptedInput {
 	private int arenaToY;
 	private boolean arenaToRelativeX;
 	private boolean arenaToRelativeY;
+	private float stickX;
+	private float stickY;
+	private long stickUntil;
 
 	private ScriptedInput(final File file) {
 		this.file = file;
@@ -70,6 +79,14 @@ public final class ScriptedInput {
 	}
 
 	public void update(final WarsmashGdxMapScreen screen) {
+		if ((this.stickUntil != 0) && (TimeUtils.millis() >= this.stickUntil)) {
+			this.stickUntil = 0;
+			final TouchInputRouter router = TouchInputRouter.installedRouter();
+			if (router != null) {
+				router.post(new PointerEvent(STICK_FINGER, PointerEvent.Tool.FINGER, PointerEvent.Action.UP, this.stickX,
+						this.stickY, 0, 0f, 0f, 0f, TimeUtils.millis()));
+			}
+		}
 		if (this.current == null) {
 			if ((++this.frame % CHECK_FRAMES) == 0) {
 				readNewLines();
@@ -143,11 +160,27 @@ public final class ScriptedInput {
 			this.step++;
 			return false;
 		}
+		if ("save".equals(command)) {
+			screen.getViewer().requestSaveGame(CSaveStorage.savedGame(this.current[1]));
+			return true;
+		}
+		if ("load".equals(command)) {
+			screen.getViewer().requestLoadGame(CSaveStorage.savedGame(this.current[1]));
+			return true;
+		}
+		if ("restart".equals(command)) {
+			screen.getViewer().setRestartAsNextLevel();
+			screen.quitMission();
+			return true;
+		}
 		if ("tap".equals(command) || "swipe".equals(command)) {
 			return playFinger(command);
 		}
 		if ("arena".equals(command)) {
 			return playArena(screen);
+		}
+		if ("stick".equals(command)) {
+			return playStick(screen);
 		}
 		if ("text".equals(command)) {
 			return playText(screen, this.current[1]);
@@ -187,6 +220,24 @@ public final class ScriptedInput {
 		}
 		this.step++;
 		return false;
+	}
+
+	/** The finger of a {@code stick} line goes down on the stick and leans it; {@link #update} lifts it later. */
+	private boolean playStick(final WarsmashGdxMapScreen screen) {
+		final TouchInputRouter router = TouchInputRouter.installedRouter();
+		if ((router == null) || (this.stickUntil != 0) || !screen.arenaPartScreenPoint("ring", 0, this.point)) {
+			Log.error("Scripted input: no stick for " + String.join(" ", this.current));
+			return true;
+		}
+		final long now = TimeUtils.millis();
+		this.stickX = this.point[0] + Integer.parseInt(this.current[1]);
+		this.stickY = this.point[1] + Integer.parseInt(this.current[2]);
+		this.stickUntil = now + Long.parseLong(this.current[3]);
+		router.post(new PointerEvent(STICK_FINGER, PointerEvent.Tool.FINGER, PointerEvent.Action.DOWN, this.point[0],
+				this.point[1], 0, 1f, 0f, 0f, now));
+		router.post(new PointerEvent(STICK_FINGER, PointerEvent.Tool.FINGER, PointerEvent.Action.MOVE, this.stickX,
+				this.stickY, 0, 1f, 0f, 0f, now));
+		return true;
 	}
 
 	/** The finger of an {@code arena} line: down on the part, held, moved on, up. */

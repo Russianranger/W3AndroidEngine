@@ -4,6 +4,8 @@ import com.etheller.warsmash.util.War3ID;
 
 final class CUnitDeathState {
 	int deathTurnTick;
+	/** The game turn the unit was killed on; unlike deathTurnTick it does not move when the body lies down. */
+	int killedTurnTick;
 	boolean raisable;
 	boolean decays;
 	boolean corpse;

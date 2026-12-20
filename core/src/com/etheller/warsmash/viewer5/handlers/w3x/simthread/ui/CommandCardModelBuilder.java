@@ -83,6 +83,11 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 	private CSimulation game;
 	private CUnit unit;
 	private int menuBaseOrderId;
+	// Measured: in a spell book's menu the active spells fill the free places in turn, a passive keeps its own place if free.
+	private static final int MENU_NONE = 0;
+	private static final int MENU_FLOW = 1;
+	private static final int MENU_OWN_PLACE = 2;
+	private int menuPlacement;
 	private boolean multiSelect;
 	private int localPlayerIndex;
 	private boolean hasStop;
@@ -170,7 +175,10 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 				else if (containerMenuOrderId == subMenuOrderId) {
 					// The spells of a spell book are on its menu; they show as if on the main card.
 					this.menuBaseOrderId = 0;
+					this.menuPlacement = (ability instanceof GenericSingleIconPassiveAbility) ? MENU_OWN_PLACE
+							: MENU_FLOW;
 					ability.visit(this);
+					this.menuPlacement = MENU_NONE;
 					this.menuBaseOrderId = subMenuOrderId;
 				}
 			}
@@ -399,7 +407,16 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 	@Override
 	public Void accept(final GenericSingleIconActiveAbility ability) {
 		if (ability instanceof CAbilityItemSpellBook) {
-			// Measured: the book has no button on the command card; its menu opens from the inventory slot.
+			// Measured: a book the unit has of its own (whatever its Item Ability flag) is a menu button on the card at
+			// its own place; the book of an item has none, its menu opens from the inventory slot.
+			final CAbilityItemSpellBook book = (CAbilityItemSpellBook) ability;
+			if ((this.menuBaseOrderId == 0) && !book.isOfItem() && ability.isIconShowing()) {
+				final AbilityUI bookUI = this.abilityDataUI.getUI(ability.getAlias());
+				if (bookUI != null) {
+					addCommandButton(ability, bookUI.getOnIconUI(ability.getLevel() - 1), ability.getHandleId(),
+							ability.getBaseOrderId(), 0, false, true);
+				}
+			}
 			return null;
 		}
 		if ((this.menuBaseOrderId == 0) && ability.isIconShowing()) {
@@ -705,6 +722,18 @@ public final class CommandCardModelBuilder implements CAbilityVisitor<Void> {
 		}
 		int x = Math.max(0, Math.min(COMMAND_CARD_WIDTH - 1, buttonPositionX));
 		int y = Math.max(0, Math.min(COMMAND_CARD_HEIGHT - 1, buttonPositionY));
+		if ((this.menuPlacement == MENU_FLOW)
+				|| ((this.menuPlacement == MENU_OWN_PLACE) && this.occupied[x + (y * COMMAND_CARD_WIDTH)])) {
+			x = 0;
+			y = 0;
+			while ((y < COMMAND_CARD_HEIGHT) && this.occupied[x + (y * COMMAND_CARD_WIDTH)]) {
+				x++;
+				if (x >= COMMAND_CARD_WIDTH) {
+					x = 0;
+					y++;
+				}
+			}
+		}
 		while ((x >= 0) && (y >= 0) && this.occupied[x + (y * COMMAND_CARD_WIDTH)]) {
 			x--;
 			if ((x < 0) && (y != 0)) {

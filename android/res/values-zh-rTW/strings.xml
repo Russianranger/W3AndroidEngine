@@ -445,6 +445,8 @@
     <string name="game_closed_line">請重新啟動；最後一次自動存檔在「載入遊戲」中。</string>
     <string name="game_closed_plain">請重新啟動。</string>
     <string name="game_not_started">無法啟動遊戲。</string>
+    <string name="game_not_started_data">在選項中設定的位置找不到遊戲檔案。請重新選擇遊戲資料夾：選項、Dev、遊戲資料、變更。</string>
+    <string name="game_not_started_plain">請在選項（Dev、遊戲資料）中檢查遊戲資料夾，然後重試。若仍然失敗，請用下方按鈕建立錯誤報告。</string>
     <string name="game_map_unreadable">無法讀取地圖。</string>
     <string name="map_issue_lua">這張地圖使用 Lua 腳本，而本系統沒有 Lua 程式庫。</string>
     <string name="map_issue_no_script">這張地圖沒有腳本，無法進行。</string>
@@ -761,6 +763,7 @@
     <string name="lan_launch_failed">無法啟動遊戲。</string>
     <string name="lan_slot_open">開放</string>
     <string name="lan_slot_closed">關閉</string>
+    <string name="lan_slot_take">佔據此位置</string>
     <string name="build_debug">偵錯版本</string>
     <string name="build_not_official">非官方發行版</string>
     <string name="build_not_official_notice">非官方發行版 – 請從 %1$s 取得</string>
@@ -983,7 +986,7 @@
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">英雄會回到被命令攻擊的敵人；範圍是攻擊按鈕的搜尋距離；從技能按鈕拖曳即可用輪盤瞄準</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">技能輪盤</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

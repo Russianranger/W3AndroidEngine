@@ -11,6 +11,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.AbstractC
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.menu.CAbilityMenu;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.skills.CAbilitySpellBase;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.types.CAbilityType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.types.definitions.impl.AbilityFields;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.OrderIds;
@@ -44,9 +45,24 @@ public class CAbilityItemSpellBook extends AbstractCAbilityItemInstantUse implem
 		this.maximumSpells = worldEditorAbility.getFieldAsInteger(AbilityFields.DATA_D + level, 0);
 	}
 
+	/** Whether an item in an inventory slot carries the book (it has no button on the card), not the unit itself. */
+	public boolean isOfItem() {
+		return getItem() != null;
+	}
+
 	@Override
 	public int getBaseOrderId() {
 		return OrderIds.itemspellbook;
+	}
+
+	// Measured on 1.29: a script's order to the book a unit has of its own is accepted and does nothing (no current order).
+	@Override
+	public boolean checkBeforeQueue(final CSimulation game, final CUnit caster, final int playerIndex,
+			final int orderId, final boolean autoOrder, final AbilityTarget target) {
+		if ((orderId == getBaseOrderId()) && !isCarriedUse()) {
+			return false;
+		}
+		return super.checkBeforeQueue(game, caster, playerIndex, orderId, autoOrder, target);
 	}
 
 	// Measured on 1.29: a script's order to use the book is refused while the unit has not the mana for the cheapest spell in it.

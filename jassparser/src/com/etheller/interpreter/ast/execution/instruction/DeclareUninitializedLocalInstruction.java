@@ -10,6 +10,10 @@ public class DeclareUninitializedLocalInstruction implements JassInstruction {
 		this.startingValue = startingValue;
 	}
 
+	public JassValue getStartingValue() {
+		return this.startingValue;
+	}
+
 	@Override
 	public void run(final JassThread thread) {
 		thread.stackFrame.pushUninitialized(this.startingValue);

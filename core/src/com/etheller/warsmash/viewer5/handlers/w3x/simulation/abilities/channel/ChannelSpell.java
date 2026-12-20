@@ -1,5 +1,7 @@
 package com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.channel;
 
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTargetVisitor;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityTarget;
 import com.etheller.warsmash.units.GameObject;
 import com.etheller.warsmash.util.War3ID;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.CSimulation;
@@ -113,6 +115,21 @@ public final class ChannelSpell {
 			setOthersDisabled(caster, self, true);
 		}
 		return channeling;
+	}
+
+	/**
+	 * Measured on 1.29: a Channel spell shows its Casterart on the caster at the effect even when it has no follow
+	 * through (the art a follow through repeats every art duration), and its Targetart on a unit target.
+	 */
+	public void showCastArt(final CSimulation simulation, final CUnit caster, final CAbility self,
+			final AbilityTarget target) {
+		if ((this.followThroughTime <= 0) && (this.artDuration > 0)) {
+			simulation.createTemporarySpellEffectOnUnit(caster, self.getAlias(), CEffectType.CASTER);
+		}
+		final CUnit targetUnit = (target == null) ? null : target.visit(AbilityTargetVisitor.UNIT);
+		if (targetUnit != null) {
+			simulation.createTemporarySpellEffectOnUnit(targetUnit, self.getAlias(), CEffectType.TARGET);
+		}
 	}
 
 	/** When the channel ends or is interrupted. */

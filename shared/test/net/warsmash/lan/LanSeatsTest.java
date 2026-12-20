@@ -98,6 +98,33 @@ class LanSeatsTest {
 	}
 
 	@Test
+	void theHostMovesToAFreeSeatAndOnlyOnePlayerGetsASeatBothAsk() throws Exception {
+		this.env.startHost(config(PLAYERS_1_TO_5_AND_7_TO_11, twoForces(true)));
+		final Node owner = this.env.joinAndWait("Owner");
+		final Node a = this.env.joinAndWait("A");
+		waitFor("lobbies", () -> owner.rec.lobby != null && a.rec.lobby != null);
+		final int ownerSeat = owner.rec.lobby.slots.stream()
+				.filter(s -> s.participantId == owner.client.participantId()).findFirst().get().index;
+		final int target = ownerSeat == 11 ? 10 : 11;
+		a.client.slotRequest(target, 0, 0, 0, 100);
+		owner.client.slotRequest(target, 0, 0, 1, 100);
+		waitFor("seat taken", () -> owner.rec.lobby.slots.get(target).kind == LanProtocol.SLOT_HUMAN);
+		final int holder = owner.rec.lobby.slots.get(target).participantId;
+		// The loser stays where it was and the seat keeps its one holder.
+		owner.client.slotRequest(target, 0, 0, 1, 100);
+		a.client.slotRequest(target, 0, 0, 0, 100);
+		waitFor("settled", () -> owner.rec.lobby.slots.get(target).participantId == holder);
+		int seatsOfOwner = 0;
+		for (final SlotInfo s : owner.rec.lobby.slots) {
+			if (s.participantId == owner.client.participantId() && s.kind == LanProtocol.SLOT_HUMAN) {
+				seatsOfOwner++;
+			}
+		}
+		assertEquals(1, seatsOfOwner, "a player holds exactly one seat");
+		assertEquals(1, owner.rec.lobby.slots.get(target).team, "the seat keeps the map's team");
+	}
+
+	@Test
 	void aMapThatFixesItsPlayersKeepsTheirTeamsAndRaces() throws Exception {
 		final MapSeats seats = twoForces(true);
 		seats.race[1] = 4;

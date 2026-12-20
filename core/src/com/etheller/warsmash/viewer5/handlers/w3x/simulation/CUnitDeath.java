@@ -83,6 +83,7 @@ final class CUnitDeath {
 			simulation.createDeathExplodeEffect(self, self.death.explodesOnDeathBuffId);
 		} else {
 			self.death.deathTurnTick = simulation.getGameTurnTick();
+			self.death.killedTurnTick = self.death.deathTurnTick;
 		}
 
 		final CPlayer player = simulation.getPlayer(self.playerIndex);

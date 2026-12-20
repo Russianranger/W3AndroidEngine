@@ -53,6 +53,12 @@ public class CAbilityManaFlare extends CAbilityNoTargetSpellBase implements CUni
 		super(handleId, alias);
 	}
 
+	/** The field is the time before the flare can be turned off. */
+	@Override
+	public boolean isCastingTimeBeforeCast() {
+		return false;
+	}
+
 	@Override
 	public int getBaseOrderId() {
 		return this.channeling ? OrderIds.manaflareoff : OrderIds.manaflareon;

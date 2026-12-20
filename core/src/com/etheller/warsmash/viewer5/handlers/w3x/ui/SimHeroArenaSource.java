@@ -13,6 +13,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.players.CPlayer;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.players.CPlayerScore;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.enumtypes.CPlayerSlotState;
 import com.etheller.warsmash.viewer5.handlers.w3x.ui.dialog.CTimerDialog;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 
 /** What the Hero Arena bar reads from the running game: the players, their heroes, the altars and the timer windows. */
 final class SimHeroArenaSource implements HeroArenaRoster.Source {
@@ -143,7 +144,7 @@ final class SimHeroArenaSource implements HeroArenaRoster.Source {
 		out.skillPoints = unit.getHeroData().getSkillPoints();
 		final int maxLife = unit.getMaximumLife();
 		out.life = maxLife > 0 ? Math.max(0f, Math.min(1f, unit.getLife() / maxLife)) : 0f;
-		out.deathTick = unit.getDeathTurnTick();
+		out.deathTick = unit.getKilledTurnTick();
 		return true;
 	}
 
@@ -180,6 +181,16 @@ final class SimHeroArenaSource implements HeroArenaRoster.Source {
 			}
 		}
 		return -1;
+	}
+
+	@Override
+	public float scriptTimerSeconds(final int heroId) {
+		final CUnit unit = this.simulation.getUnit(heroId);
+		if ((unit == null) || !unit.isDead()) {
+			return -1;
+		}
+		return this.simulation.getRevivalWatch().seconds(heroId, unit.getKilledTurnTick(),
+				CTimer.currentTime(this.simulation), this.simulation.getRevivalProbe());
 	}
 
 	@Override

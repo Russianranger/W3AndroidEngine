@@ -78,7 +78,8 @@ public abstract class CBasePlayer implements CPlayerJass, CHandle {
 		for (int i = 0; i < this.alliances.length; i++) {
 			if (i == id) {
 				// player is fully allied with self
-				this.alliances[i] = EnumSet.allOf(CAllianceType.class);
+				this.alliances[i] = EnumSet.complementOf(
+						EnumSet.of(CAllianceType.RESCUABLE, CAllianceType.SHARED_VISION_FORCED));
 			}
 			else {
 				this.alliances[i] = EnumSet.noneOf(CAllianceType.class);

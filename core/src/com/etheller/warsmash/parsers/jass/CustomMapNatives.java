@@ -19,6 +19,7 @@ import com.etheller.interpreter.ast.value.visitor.RealJassValueVisitor;
 import com.etheller.interpreter.ast.value.visitor.StringJassValueVisitor;
 import com.etheller.interpreter.ast.util.JassProgram;
 import com.etheller.warsmash.parsers.jass.scope.CDamageEvent;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 import com.etheller.warsmash.parsers.jass.scope.CommonTriggerExecutionScope;
 import com.etheller.warsmash.util.War3ID;
 import com.etheller.warsmash.viewer5.handlers.w3x.War3MapViewer;
@@ -110,6 +111,7 @@ final class CustomMapNatives {
 			if ((unit == null) || (HeroNatives.scriptHeroData(unit) == null) || !unit.isDead()) {
 				return BooleanJassValue.FALSE;
 			}
+			noteRevivalTimer(this.simulation, unit, triggerScope);
 			unit.reviveHeroAtPoint(this.simulation, real(arguments, 1), real(arguments, 2), bool(arguments, 3));
 			return BooleanJassValue.TRUE;
 		});
@@ -374,5 +376,12 @@ final class CustomMapNatives {
 			final CDestructable dest = CommonNatives.<CDestructable>inGame(object(arguments, 0));
 			return BooleanJassValue.of((dest != null) && dest.isInvulnerable());
 		});
+	}
+
+	/** A script revives the hero: the watch learns which timer its revival waited for. */
+	static void noteRevivalTimer(final CSimulation simulation, final CUnit unit,
+			final TriggerExecutionScope triggerScope) {
+		simulation.getRevivalWatch().revived(unit.getHandleId(), unit.getKilledTurnTick(),
+				CTimer.currentTime(simulation), simulation.getRevivalProbe());
 	}
 }

@@ -21,6 +21,8 @@ public enum ArenaSetting {
 	ATTACK_RESUME("ArenaAttackResume", true, null),
 	TARGET_MARKER("ArenaTargetMarker", true, null),
 	DENY_BUTTON("ArenaDenyButton", true, null),
+	/** A drag from a skill or item with a target aims it: the way and length of the drag are those on the ground. */
+	CAST_WHEEL("ArenaCastWheel", true, null),
 	/** Scales how far past its attack range the Attack button looks for a target. */
 	ATTACK_REACH_PCT("ArenaAttackReachPct", 100, 50, 200, 10, null),
 	/** One time for every double tap of the scheme's buttons (Attack, minions). */

@@ -80,6 +80,17 @@ class CommonSupplementTest {
 	}
 
 	@Test
+	void typesTheDataLacksAreDeclaredBeforeTheDeclarationsThatNameThem() {
+		final String missing = CommonSupplement.missingFrom("type widget extends handle\n");
+		assertTrue(missing.contains("type mousebuttontype extends handle\n"));
+		final int agent = missing.indexOf("type agent extends handle\n");
+		assertTrue(agent >= 0);
+		assertTrue(agent < missing.indexOf("type framehandle extends agent"));
+		assertTrue(missing.indexOf("type mousebuttontype extends handle") < missing.indexOf("native BlzIsMouseButtonPressed"));
+		assertFalse(CommonSupplement.missingFrom(OLD_COMMON).contains("type agent extends handle"));
+	}
+
+	@Test
 	void aScriptThatCallsTheNewNativesCompiles() throws Exception {
 		assertDoesNotThrow(() -> initializeAddingTypes(SCRIPT));
 	}

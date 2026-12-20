@@ -45,6 +45,11 @@ public class CTimerJass extends CTimerJassBase implements CExtensibleHandle, CAl
 	}
 
 	@Override
+	public Object getHandlerKey() {
+		return this.handlerFunc == null ? null : this.handlerFunc.getBoolExprKey();
+	}
+
+	@Override
 	protected boolean firesAgainAfterResume() {
 		return this.handlerFunc != null;
 	}

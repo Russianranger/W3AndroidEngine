@@ -41,6 +41,7 @@ public class CUnitType {
 	private final boolean building;
 	private final PathingGrid.MovementType movementType;
 	private final float defaultFlyingHeight;
+	private float moveFloor;
 	private final float collisionSize;
 	private final EnumSet<CUnitClassification> classifications;
 	private final List<CUnitAttack> attacks;
@@ -309,6 +310,20 @@ public class CUnitType {
 
 	public List<War3ID> getAbilityList() {
 		return this.abilityList;
+	}
+
+	/** The lowest fly height a script can give a unit of the type ("Movement - Height Minimum"). */
+	public float getMoveFloor() {
+		return this.moveFloor;
+	}
+
+	public void setMoveFloor(final float moveFloor) {
+		this.moveFloor = moveFloor;
+	}
+
+	/** The height a unit of the type is made at: its flying height, or the minimum height when that is more. */
+	public float getStartFlyHeight() {
+		return Math.max(this.defaultFlyingHeight, this.moveFloor);
 	}
 
 	public float getDefaultFlyingHeight() {

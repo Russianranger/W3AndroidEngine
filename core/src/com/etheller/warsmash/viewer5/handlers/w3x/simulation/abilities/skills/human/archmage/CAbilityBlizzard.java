@@ -77,6 +77,12 @@ public class CAbilityBlizzard extends CAbilityPointTargetSpellBase implements CC
 		this.damageType = damageType;
 	}
 
+	/** The field is the delay of the waves. */
+	@Override
+	public boolean isCastingTimeBeforeCast() {
+		return false;
+	}
+
 	@Override
 	public void populateData(final GameObject worldEditorAbility, final int level) {
 		this.buildingReduction = worldEditorAbility.getFieldAsFloat(AbilityFields.DATA_D + level, 0);

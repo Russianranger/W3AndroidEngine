@@ -29,6 +29,7 @@ import com.etheller.interpreter.ast.scope.TriggerExecutionScope;
 import com.etheller.interpreter.ast.scope.trigger.Trigger;
 import com.etheller.interpreter.ast.util.JassLog;
 import com.etheller.interpreter.ast.definition.JassDefinitionBlock;
+import com.etheller.interpreter.ast.util.CompiledScripts;
 import com.etheller.interpreter.ast.util.JassParseCache;
 import com.etheller.interpreter.ast.util.JassProgram;
 import com.etheller.interpreter.ast.value.BooleanJassValue;
@@ -145,9 +146,7 @@ public class Jass2 {
 				final int nativePart = part;
 				this.slices.add(() -> this.environment.registerNatives(nativePart));
 			}
-			for (final String file : this.files) {
-				this.slices.add(() -> queueFile(file));
-			}
+			this.slices.add(this::takeCompiledScripts);
 			this.slices.add(this::initialize);
 			this.slices.add(this::initializeLua);
 		}
@@ -167,6 +166,33 @@ public class Jass2 {
 				Log.error(e);
 				JassLog.report(e);
 				this.environment.scriptFailed(e);
+			}
+		}
+
+		/** The lobby compiled these files for the map's settings; only if it did not are they read and compiled here. */
+		private void takeCompiledScripts() {
+			final ScriptFiles scriptFiles = ScriptFiles.read(this.scripts, this.files);
+			final CompiledScripts compiled = scriptFiles == null ? null
+					: JassParseCache.takeCompiled(scriptFiles.fingerprint());
+			if (compiled == null) {
+				for (int i = this.files.length - 1; i >= 0; i--) {
+					final String file = this.files[i];
+					this.slices.addFirst(() -> queueFile(file));
+				}
+				return;
+			}
+			Log.info("The scripts are the ones the map's settings were read with; taken as compiled then");
+			this.jassProgramVisitor.useCompiledScripts(compiled);
+			final List<JassDefinitionBlock> engineBlocks = new ArrayList<>();
+			for (int i = 0; i < this.files.length; i++) {
+				final String path = scriptFiles.getPaths().get(i);
+				final List<JassDefinitionBlock> fileBlocks = compiled.getFiles().get(i);
+				if (isMapScript(path)) {
+					// What the script returns was checked when it was compiled.
+					this.environment.scriptFailed(checkMapScriptNatives(engineBlocks, fileBlocks));
+				}
+				engineBlocks.addAll(fileBlocks);
+				this.readPaths.add(path);
 			}
 		}
 
@@ -200,6 +226,9 @@ public class Jass2 {
 						reads.add(() -> readFile(realPath));
 					}
 				}
+				if (reads.isEmpty()) {
+					requireEngineScript(file);
+				}
 			}
 			else {
 				final String path = jassFilePath;
@@ -214,12 +243,12 @@ public class Jass2 {
 		private void readFile(final String path) {
 			final List<JassDefinitionBlock> blocks = this.jassProgramVisitor.everythingElse;
 			final int engineBlocks = blocks.size();
-			Exception failure = readJassFile(this.scripts, this.jassProgramVisitor, path, false);
-			if ((failure == null) && path.toLowerCase(Locale.US).endsWith("war3map.j")) {
+			Exception failure = readJassFile(this.scripts, this.jassProgramVisitor, path, null, false);
+			if ((failure == null) && isMapScript(path)) {
 				failure = checkMapScriptNatives(new ArrayList<>(blocks.subList(0, engineBlocks)),
 						new ArrayList<>(blocks.subList(engineBlocks, blocks.size())));
 			}
-			if ((failure == null) && path.toLowerCase(Locale.US).endsWith("war3map.j")) {
+			if ((failure == null) && isMapScript(path)) {
 				failure = checkMapScriptReturns(new ArrayList<>(blocks.subList(0, engineBlocks)),
 						new ArrayList<>(blocks.subList(engineBlocks, blocks.size())));
 			}
@@ -237,8 +266,9 @@ public class Jass2 {
 		private Exception checkMapScriptNatives(final List<JassDefinitionBlock> engineBlocks,
 				final List<JassDefinitionBlock> mapBlocks) {
 			Set<String> sharedWithAI = Collections.emptySet();
-			if (this.scripts.has(AI_COMMON_SCRIPT)) {
-				try (InputStream stream = this.scripts.getResourceAsStream(AI_COMMON_SCRIPT)) {
+			final String aiCommon = aiCommonScript(this.scripts);
+			if (this.scripts.has(aiCommon)) {
+				try (InputStream stream = this.scripts.getResourceAsStream(aiCommon)) {
 					final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 					final byte[] buffer = new byte[8192];
 					int read;
@@ -339,29 +369,43 @@ public class Jass2 {
 		return file;
 	}
 
+	private static boolean isMapScript(final String path) {
+		return path.toLowerCase(Locale.US).endsWith("war3map.j");
+	}
+
+	/** Where the script file of this name is, in its folder or in the root, or null if neither has it. */
+	static String scriptPath(final DataSource dataSource, final String file) {
+		final String path = preferRootMapScript(dataSource, file);
+		if (dataSource.has(path)) {
+			return path;
+		}
+		final String name = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+		return dataSource.has(name) ? name : null;
+	}
+
 	/**
+	 * @param knownBytes the file's bytes, or null to read them
 	 * @param keep whether the game will load the same file again after this load (the lobby's)
 	 * @return the reason the file does not compile, or null
 	 */
 	private static Exception readJassFile(final DataSource dataSource, final JassProgram jassProgramVisitor,
-			final String jassFilePath, final boolean keep) {
+			final String jassFilePath, final byte[] knownBytes, final boolean keep) {
 		final String jassFile = jassFilePath;
 		try {
 			final boolean isCommon = jassFile.toLowerCase(Locale.US).endsWith("common.j");
-			try (InputStream stream = dataSource.getResourceAsStream(jassFile)) {
-				if (isCommon) {
-					// older game data lacks what a newer editor's scripts call: those are declared after the file
-					final byte[] bytes = readAll(stream);
-					JassParseCache.parse(jassFile, new java.io.ByteArrayInputStream(bytes), jassProgramVisitor, keep);
-					final String missing = CommonSupplement.missingFrom(new String(bytes, StandardCharsets.ISO_8859_1));
-					if (!missing.isEmpty()) {
-						JassParseCache.parse(jassFile + "#supplement",
-								new java.io.ByteArrayInputStream(missing.getBytes(StandardCharsets.ISO_8859_1)),
-								jassProgramVisitor, keep);
-					}
+			byte[] bytes = knownBytes;
+			if (bytes == null) {
+				try (InputStream stream = dataSource.getResourceAsStream(jassFile)) {
+					bytes = readAll(stream);
 				}
-				else {
-					JassParseCache.parse(jassFile, stream, jassProgramVisitor, keep);
+			}
+			JassParseCache.parse(jassFile, bytes, jassProgramVisitor, keep);
+			if (isCommon) {
+				// older game data lacks what a newer editor's scripts call: those are declared after the file
+				final String missing = CommonSupplement.missingFrom(new String(bytes, StandardCharsets.ISO_8859_1));
+				if (!missing.isEmpty()) {
+					JassParseCache.parse(jassFile + "#supplement", missing.getBytes(StandardCharsets.ISO_8859_1),
+							jassProgramVisitor, keep);
 				}
 			}
 			return null;
@@ -383,13 +427,26 @@ public class Jass2 {
 		return bytes.toByteArray();
 	}
 
+	/** The scripts every map is run on: the game data without them cannot start any map, so it is said at once. */
+	private static void requireEngineScript(final String file) {
+		final String name = file.substring(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1)
+				.toLowerCase(Locale.US);
+		if (name.equals("common.j") || name.equals("blizzard.j")) {
+			throw new java.io.UncheckedIOException(new java.io.FileNotFoundException(file + " (not in the game data)"));
+		}
+	}
+
 	public static ConfigEnvironment loadConfig(final DataSource dataSource, final Viewport uiViewport,
 			final Scene uiScene, final GameUI gameUI, final War3MapConfig mapConfig, final String... files) {
 		mapConfig.selectGameType(CGameType.MELEE);
 		final JassProgram jassProgramVisitor = new JassProgram();
 		final ConfigEnvironment environment = new ConfigEnvironment(jassProgramVisitor, dataSource, uiViewport, uiScene,
 				gameUI, mapConfig);
-		for (final String file : files) {
+		final ScriptFiles scriptFiles = ScriptFiles.read(dataSource, files);
+		final String fingerprint = scriptFiles == null ? null : scriptFiles.fingerprint();
+		final CompiledScripts compiled = scriptFiles == null ? null : JassParseCache.getCompiled(fingerprint);
+		final List<List<JassDefinitionBlock>> outlines = new ArrayList<>();
+		for (final String file : compiled == null ? files : new String[0]) {
 			String jassFilePath = preferRootMapScript(dataSource, file);
 			if (!dataSource.has(jassFilePath)) {
 				jassFilePath = jassFilePath
@@ -404,13 +461,16 @@ public class Jass2 {
 				for (final String path : listfile) {
 					fixedListfile.put(path.toLowerCase(Locale.US), path);
 				}
+				boolean found = false;
 				for (final Map.Entry<String, String> pathAndPath : fixedListfile.entrySet()) {
 					final String lowerCasePath = pathAndPath.getKey();
 					final String realPath = pathAndPath.getValue();
 					if (lowerCasePath.startsWith(lowerCaseDirectoryPath)
 							|| lowerCasePath.startsWith(lowerCaseDirectoryPathLinux)) {
+						found = true;
 						try {
-							environment.scriptFailed(readJassFile(dataSource, jassProgramVisitor, realPath, true));
+							environment.scriptFailed(
+									readJassFile(dataSource, jassProgramVisitor, realPath, null, true));
 						}
 						catch (final Exception e) {
 							Log.error(e);
@@ -418,20 +478,42 @@ public class Jass2 {
 						}
 					}
 				}
+				if (!found) {
+					requireEngineScript(file);
+				}
 			}
 			else {
 				final List<JassDefinitionBlock> blocks = jassProgramVisitor.everythingElse;
 				final int engineBlocks = blocks.size();
-				Exception failure = readJassFile(dataSource, jassProgramVisitor, jassFilePath, true);
-				if ((failure == null) && jassFilePath.toLowerCase(Locale.US).endsWith("war3map.j")) {
+				Exception failure = readJassFile(dataSource, jassProgramVisitor, jassFilePath,
+						scriptFiles == null ? null : scriptFiles.take(jassFilePath), true);
+				outlines.add(CompiledScripts.outline(blocks.subList(engineBlocks, blocks.size())));
+				if ((failure == null) && isMapScript(jassFilePath)) {
 					failure = checkReturnTypes(new ArrayList<>(blocks.subList(0, engineBlocks)),
 							new ArrayList<>(blocks.subList(engineBlocks, blocks.size())));
 				}
 				environment.scriptFailed(failure);
 			}
 		}
+		if (compiled != null) {
+			jassProgramVisitor.useCompiledScripts(compiled);
+		}
+		else if ((scriptFiles != null) && (environment.getScriptError() == null) && !outlines.contains(null)
+				&& jassProgramVisitor.libraries.isEmpty() && jassProgramVisitor.scopes.isEmpty()) {
+			jassProgramVisitor.keepCompiledScripts(outlines);
+			for (final String path : scriptFiles.getPaths()) {
+				// The parse of common.j and blizzard.j is for the next map the player looks at.
+				if (!isEngineScript(path)) {
+					JassParseCache.forget(path);
+				}
+			}
+		}
 		try {
 			jassProgramVisitor.initialize();
+			final CompiledScripts own = jassProgramVisitor.takeCompiledScripts();
+			if (own != null) {
+				JassParseCache.putCompiled(fingerprint, own);
+			}
 		}
 		catch (final Exception e) {
 			Log.error(e);
@@ -1365,6 +1447,11 @@ public class Jass2 {
 	}
 
 	private static final String AI_COMMON_SCRIPT = "Scripts\\common.ai";
+
+	/** Measured: a map's common.ai in the archive root is the one its computer players run on, over a Scripts\\ one. */
+	private static String aiCommonScript(final DataSource scripts) {
+		return scripts.has("common.ai") ? "common.ai" : AI_COMMON_SCRIPT;
+	}
 	private static final Pattern AI_SCRIPT_LITERAL = Pattern.compile("\"([^\"\\r\\n]+\\.ai)\"",
 			Pattern.CASE_INSENSITIVE);
 
@@ -1419,11 +1506,12 @@ public class Jass2 {
 			}
 		}
 		final String text = builder.toString();
+		final String aiCommon = aiCommonScript(scripts);
 		if (!(text.contains("StartCampaignAI") || text.contains("StartMeleeAI") || text.contains("MeleeStartingAI"))
-				|| !scripts.has(AI_COMMON_SCRIPT)) {
+				|| !scripts.has(aiCommon)) {
 			return null;
 		}
-		parses.add(() -> parseAIFileUnchecked(scripts, AI_COMMON_SCRIPT, jassProgram));
+		parses.add(() -> parseAIFileUnchecked(scripts, aiCommon, jassProgram));
 		// The first computer player pays for the class loading of its natives; a throwaway one makes that
 		// happen here. It is built like a real one and then dropped, so no game state is touched.
 		parses.add(() -> {
@@ -1472,7 +1560,7 @@ public class Jass2 {
 			return;
 		}
 		try {
-			for (final String aiFile : new String[] { AI_COMMON_SCRIPT, scriptPath }) {
+			for (final String aiFile : new String[] { aiCommonScript(scripts), scriptPath }) {
 				jassProgram.addAll(parseAIFile(scripts, aiFile, jassProgramVisitor));
 			}
 			jassProgram.initialize();

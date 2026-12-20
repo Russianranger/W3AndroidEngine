@@ -75,11 +75,6 @@ public class CAbilityPossession extends CAbilityTargetSpellBase implements Saved
 	}
 
 	@Override
-	public boolean isCastingTimeBeforeCast() {
-		return true;
-	}
-
-	@Override
 	protected void innerCheckCanTargetSpell(final CSimulation game, final CUnit unit, final int orderId,
 			final CWidget target, final AbilityTargetCheckReceiver<CWidget> receiver) {
 		final CUnit targetUnit = target.visit(AbilityTargetVisitor.UNIT);

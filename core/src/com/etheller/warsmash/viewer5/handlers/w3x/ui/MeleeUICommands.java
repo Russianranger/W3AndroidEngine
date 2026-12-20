@@ -1662,6 +1662,11 @@ final class MeleeUICommands {
 					if (targetReceiver.isTargetable()) {
 						MeleeUICommands.this.ui.unitOrderListener.issueImmediateOrder(simulationUnit.getHandleId(),
 								inventoryData.getHandleId(), orderId, MeleeUIInput.isShiftDown());
+						// Measured: using a spell book from the inventory opens the menu with its spells.
+						final CAbilityItemSpellBook book = inventoryData.getSpellBookForOrder(game, orderId);
+						if (book != null) {
+							openMenu(book.getBaseOrderId());
+						}
 					}
 					else if (isSelfCastRepeat(inventoryData, orderId)) {
 						// A second click on the item whose command waits for its target casts it on the carrier.

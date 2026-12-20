@@ -84,7 +84,9 @@ class DataContentCheckTest {
 	private static FakeData complete() {
 		return new FakeData().with("Scripts\\common.j", "x").with("Scripts\\Blizzard.j", "x")
 				.with("UI\\war3skins.txt", "x").with("UI\\MiscData.txt", "x").with("Units\\CommandFunc.txt", "x")
-				.with("Units\\CommandStrings.txt", "x").with("UI\\CampaignInfo.txt", LIST).with("Campaign\\Human01.w3m", "m")
+				.with("Units\\CommandStrings.txt", "x").with("Units\\Human\\Footman\\Footman.mdx", "x")
+				.with("UI\\MiniMap\\minimap-gold-entangled.dds", "x").with("UI\\MiniMap\\minimap-gold-haunted.blp", "x")
+				.with("UI\\CampaignInfo.txt", LIST).with("Campaign\\Human01.w3m", "m")
 				.with("Maps\\Melee\\(2)Lost Temple.w3m", "m");
 	}
 
@@ -132,6 +134,17 @@ class DataContentCheckTest {
 		assertEquals(Arrays.asList(Problem.SCRIPTS), DataContentCheck.check(data, "UI\\CampaignInfo.txt"));
 		data.with("Scripts\\common.j", "x");
 		assertEquals(Arrays.asList(Problem.SCRIPTS), DataContentCheck.check(data, "UI\\CampaignInfo.txt"));
+	}
+
+	@Test
+	void dataWithoutItsBaseArchiveOrLastPatchIsToldByTheFileItLacks() {
+		final FakeData noBase = complete();
+		noBase.files.remove("units\\human\\footman\\footman.mdx");
+		assertEquals(Arrays.asList(Problem.REQUIRED_FILES), DataContentCheck.check(noBase, "UI\\CampaignInfo.txt"));
+		assertEquals("Units\\Human\\Footman\\Footman.mdx", DataContentCheck.missingRequiredFile(noBase));
+		final FakeData noPatch = complete();
+		noPatch.files.remove("ui\\minimap\\minimap-gold-haunted.blp");
+		assertEquals("UI\\MiniMap\\minimap-gold-haunted.blp", DataContentCheck.missingRequiredFile(noPatch));
 	}
 
 	@Test
@@ -190,7 +203,8 @@ class DataContentCheckTest {
 	void anExtractedFolderIsCheckedByItsFiles() throws IOException {
 		final List<String> files = Arrays.asList("ui/WorldEditGameStrings.txt", "units/UnitData.slk",
 				"Scripts/common.j", "Scripts/Blizzard.j", "UI/war3skins.txt", "UI/MiscData.txt", "Units/CommandFunc.txt",
-				"Units/CommandStrings.txt", "UI/CampaignInfo.txt", "Campaign/Human01.w3m",
+				"Units/CommandStrings.txt", "Units/Human/Footman/Footman.mdx", "UI/MiniMap/minimap-gold-entangled.blp",
+				"UI/MiniMap/minimap-gold-haunted.blp", "UI/CampaignInfo.txt", "Campaign/Human01.w3m",
 				"Maps/Melee/(2)Lost Temple.w3m");
 		for (final String file : files) {
 			final File target = new File(this.temp, file);
@@ -209,7 +223,8 @@ class DataContentCheckTest {
 	void meleeOnlyDataNeedsNoCampaignMaps() throws IOException {
 		final List<String> files = Arrays.asList("ui/WorldEditGameStrings.txt", "units/UnitData.slk",
 				"Scripts/common.j", "Scripts/Blizzard.j", "UI/war3skins.txt", "UI/MiscData.txt", "Units/CommandFunc.txt",
-				"Units/CommandStrings.txt", "UI/CampaignInfo.txt", "Maps/Melee/(2)Lost Temple.w3m");
+				"Units/CommandStrings.txt", "Units/Human/Footman/Footman.mdx", "UI/MiniMap/minimap-gold-entangled.blp",
+				"UI/MiniMap/minimap-gold-haunted.blp", "UI/CampaignInfo.txt", "Maps/Melee/(2)Lost Temple.w3m");
 		for (final String file : files) {
 			final File target = new File(this.temp, file);
 			target.getParentFile().mkdirs();

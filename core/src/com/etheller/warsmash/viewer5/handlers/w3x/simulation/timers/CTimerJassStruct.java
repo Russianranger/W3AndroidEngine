@@ -42,6 +42,11 @@ public class CTimerJassStruct extends CTimerJassBase implements CExtensibleHandl
 	}
 
 	@Override
+	public Object getHandlerKey() {
+		return this.handlerFunc == null ? null : this.handlerFunc.getBoolExprKey();
+	}
+
+	@Override
 	public void onFire(final CSimulation simulation) {
 		final CommonTriggerExecutionScope handlerScope = CommonTriggerExecutionScope.expiringTimer(null, this);
 		// Snapshotting these values at the top... This is leaky and later I should make

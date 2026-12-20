@@ -94,6 +94,10 @@ public class RenderSpellEffect extends AllocatedHandle implements RenderEffect, 
 		this.waiting = false;
 		// an effect taken away while it waited has nothing to play
 		if ((this.modelInstance != null) && (this.animationQueue.length > 0)) {
+			this.sequences = ((MdxModel) this.modelInstance.model).getSequences();
+			if (this.heldUntilDestroyed && this.ending) {
+				dieAtOnce();
+			}
 			start();
 		}
 	}
@@ -199,6 +203,10 @@ public class RenderSpellEffect extends AllocatedHandle implements RenderEffect, 
 			// the first of them is played when the model is built
 			return;
 		}
+		if (this.animationQueueIndex > 0) {
+			// ending an effect that was held has started its death already
+			return;
+		}
 		applySequence();
 		this.animationQueueIndex++;
 	}
@@ -215,10 +223,30 @@ public class RenderSpellEffect extends AllocatedHandle implements RenderEffect, 
 		if (killWhenDone) {
 			sequenceLoopMode = SequenceLoopMode.NEVER_LOOP;
 			this.modelInstance.setSequenceLoopMode(SequenceLoopMode.NEVER_LOOP);
+			if (this.heldUntilDestroyed && !this.waiting && dieAtOnce()) {
+				playNextAnimation();
+			}
 		}
 		else {
 			this.modelInstance.setSequenceLoopMode(sequenceLoopMode);
 		}
+	}
+
+	/**
+	 * Measured on 1.29: DestroyEffect cuts what the effect is showing and plays its death animation, also in the moment
+	 * it was made; an effect whose model has no death animation plays its current one to the end.
+	 */
+	private boolean dieAtOnce() {
+		for (final Sequence sequence : this.sequences) {
+			if (sequence.getPrimaryTags().contains(PrimaryTag.DEATH)) {
+				this.animationQueue = DEATH_ONLY;
+				this.animationQueueIndex = 0;
+				this.scriptQueuedSequences.clear();
+				this.modelInstance.sequenceEnded = true;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** For the effects scripts make: they last until DestroyEffect, however short their animations are. */

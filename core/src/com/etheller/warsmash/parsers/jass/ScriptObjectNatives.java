@@ -22,6 +22,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.HandleIdAllocator;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.campaign.CImage;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.campaign.CMultiboard;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.campaign.CTrackable;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 
 /**
  * Natives of script objects that take handle ids of their own: multiboards and their items, trackables and images.
@@ -125,7 +126,11 @@ final class ScriptObjectNatives {
 		add("IsMultiboardMinimized", boardGetter(board -> BooleanJassValue.of(board.isMinimized()),
 				BooleanJassValue.FALSE));
 		add("MultiboardClear", boardSetter((board, arguments) -> board.clear()));
-		add("MultiboardSetTitleText", boardSetter((board, arguments) -> board.setTitle(mapString(arguments, 1))));
+		add("MultiboardSetTitleText", boardSetter((board, arguments) -> {
+			final String title = mapString(arguments, 1);
+			board.setTitle(title);
+			this.simulation.getRevivalWatch().textShown(title, CTimer.currentTime(this.simulation));
+		}));
 		add("MultiboardGetTitleText", boardGetter(board -> new StringJassValue(board.getTitle()),
 				new StringJassValue("")));
 		add("MultiboardSetTitleTextColor",
@@ -164,7 +169,10 @@ final class ScriptObjectNatives {
 			item.showValue = bool(arguments, 1);
 			item.showIcon = bool(arguments, 2);
 		}));
-		add("MultiboardSetItemValue", itemSetter((item, arguments) -> item.value = mapString(arguments, 1)));
+		add("MultiboardSetItemValue", itemSetter((item, arguments) -> {
+			item.value = mapString(arguments, 1);
+			this.simulation.getRevivalWatch().textShown(item.value, CTimer.currentTime(this.simulation));
+		}));
 		add("MultiboardSetItemValueColor", itemSetter((item, arguments) -> item.valueColor = color(arguments, 1)));
 		add("MultiboardSetItemWidth", itemSetter((item, arguments) -> item.width = real(arguments, 1)));
 		add("MultiboardSetItemIcon", itemSetter((item, arguments) -> item.icon = string(arguments, 1)));

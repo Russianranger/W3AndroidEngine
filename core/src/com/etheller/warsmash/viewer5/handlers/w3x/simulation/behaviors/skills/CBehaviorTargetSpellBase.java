@@ -1,5 +1,6 @@
 package com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.skills;
 
+import com.etheller.warsmash.util.WarsmashConstants;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.CAbility;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.PrimaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.SequenceUtils;
@@ -35,6 +36,7 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 	private int castStartTick = 0;
 	private boolean doneEffect = false;
 	private boolean channeling = false;
+	private boolean channeled;
 	/**
 	 * A spell a script orders a hidden caster to cast keeps a target the fog hides (measured on 1.29: Dark Conversion
 	 * by a hidden caster); a caster on the map drops it (Mass Teleport onto a unit out of its player's sight).
@@ -66,6 +68,7 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 		this.castEventTick = -1;
 		this.doneEffect = false;
 		this.channeling = false;
+		this.channeled = false;
 		this.castEventsFired = false;
 		return innerReset(game, target, false);
 	}
@@ -77,6 +80,7 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 		cancelBackswing(game);
 		this.doneEffect = false;
 		this.channeling = false;
+		this.channeled = false;
 		this.castEventsFired = false;
 		return innerReset(game, target, false);
 	}
@@ -99,6 +103,11 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 	@Override
 	public boolean isInBackswing() {
 		return this.doneEffect && !this.channeling;
+	}
+
+	@Override
+	public boolean leavesAnimation() {
+		return this.doneEffect && (!this.channeled || !this.ability.hasCastBackswing());
 	}
 
 	@Override
@@ -126,8 +135,6 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 		}
 		if (this.castStartTick == 0) {
 			this.castStartTick = simulation.getGameTurnTick();
-			this.unit.getUnitAnimationListener().playAnimation(true, this.ability.getCastingPrimaryTag(),
-					this.ability.getCastingSecondaryTags(), 1.0f, true);
 			this.castPoint.start(simulation, castPointSeconds());
 			startBackswing(simulation);
 			if (!this.castEventsFired) {
@@ -150,10 +157,12 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 					return this.unit.pollNextOrderBehavior(simulation);
 				}
 				final int castingTicks = this.ability.isCastingTimeBeforeCast()
-						? CTimer.wholeSteps(this.ability.getCastingTime())
+						? Math.round(this.ability.getCastingTime() / WarsmashConstants.SIMULATION_STEP_TIME)
 						: 0;
 				if (castingTicks > 0) {
 					this.castEventTick = this.castStartTick + castingTicks;
+					this.unit.getUnitAnimationListener().playAnimation(false, PrimaryTag.STAND,
+							SequenceUtils.EMPTY, 1.0f, true);
 				}
 				else {
 					this.unit.fireSpellEvents(simulation, JassGameEventsWar3.EVENT_UNIT_SPELL_CAST, this.ability,
@@ -163,10 +172,13 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 					return this.unit.getCurrentBehavior();
 				}
 			}
+			if (this.castEventTick < 0) {
+				startCastAnimation();
+			}
 		}
 		if (this.castEventTick >= 0) {
-			// Measured on 1.29 (Dark Conversion): the casting time runs between the channel and cast events, and
-			// the cast point counts from the cast event.
+			// Measured on 1.29: the casting time runs between the channel and cast events, and the cast point and the
+			// cast animation start at the cast event.
 			if (simulation.getGameTurnTick() < this.castEventTick) {
 				return this;
 			}
@@ -179,6 +191,7 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 			if (this.unit.getCurrentBehavior() != prevBeh) {
 				return this.unit.getCurrentBehavior();
 			}
+			startCastAnimation();
 		}
 		if (this.doneEffect || this.castPoint.check(simulation, this::effectAtCastPoint)) {
 			final CBehavior next = effect(simulation);
@@ -190,6 +203,29 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 			return this.unit.pollNextOrderBehavior(simulation);
 		}
 		return this;
+	}
+
+	/**
+	 * Measured on 1.29: the cast animation starts after the channel and cast events, with a Stand queued behind it, and
+	 * nothing replaces it or the animation a script sets around the effect. A spell of an item plays none.
+	 */
+	private void startCastAnimation() {
+		if (isItemSpellCast()) {
+			return;
+		}
+		this.unit.getUnitAnimationListener().playAnimation(true, this.ability.getCastingPrimaryTag(),
+				this.ability.getCastingSecondaryTags(), 1.0f, true);
+		this.unit.getUnitAnimationListener().queueAnimation(PrimaryTag.STAND, SequenceUtils.EMPTY, true);
+	}
+
+	/**
+	 * Measured on 1.29: a Channel spell puts its caster to Stand when it ends, between the finish and the endcast event,
+	 * also over an animation of a script; other spells do not.
+	 */
+	private void finishCastAnimation() {
+		if (!this.ability.hasCastBackswing()) {
+			this.unit.getUnitAnimationListener().playAnimation(true, PrimaryTag.STAND, SequenceUtils.EMPTY, 1.0f, true);
+		}
 	}
 
 	/** Measured on 1.29: a spell cast from an item has no cast point, it takes effect once the unit faces the target. */
@@ -272,9 +308,9 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 			}
 			else {
 				simulation.unitSoundEffectEvent(this.unit, this.ability.getAlias());
-				this.unit.getUnitAnimationListener().queueAnimation(PrimaryTag.STAND, SequenceUtils.EMPTY, true);
 			}
 		}
+		this.channeled |= this.channeling;
 		this.channeling = this.channeling && this.ability.doChannelTick(simulation, this.unit, this.target);
 		if (wasEffectDone && wasChanneling && !this.channeling) {
 			endChannel(simulation, false);
@@ -343,6 +379,7 @@ public class CBehaviorTargetSpellBase extends CAbstractRangedBehavior {
 			this.castEventsFired = false;
 			if (!interrupted && this.doneEffect) {
 				this.unit.fireSpellEvents(game, JassGameEventsWar3.EVENT_UNIT_SPELL_FINISH, this.ability, this.target);
+				finishCastAnimation();
 			}
 			this.unit.fireSpellEvents(game, JassGameEventsWar3.EVENT_UNIT_SPELL_ENDCAST, this.ability, this.target);
 		}

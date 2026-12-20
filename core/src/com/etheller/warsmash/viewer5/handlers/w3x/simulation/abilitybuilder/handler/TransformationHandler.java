@@ -184,8 +184,11 @@ public class TransformationHandler {
 			final AbilityBuilderAbility ability, final boolean addAlternateTagAfter, final boolean permanent,
 			final boolean takingOff) {
 		if (!takingOff) {
+			// A landing unit is brought down by its altitude timer, which may outlast the change of form.
+			final boolean landing = (unit.getMovementType() == MovementType.FLY)
+					&& (newType.getMovementType() != MovementType.FLY);
 			TransformationHandler.setUnitID(game, localStore, unit, newType, keepRatios, addAlternateTagAfter, actions,
-					ability);
+					ability, !landing);
 		}
 		if (permanent) {
 			unit.remove(game, ability);
@@ -199,7 +202,14 @@ public class TransformationHandler {
 		if (newType.getTypeId().equals(unit.getTypeId())) {
 			return;
 		}
-		setUnitID(game, localStore, unit, newType, keepRatios, addAlternateTagAfter, actions, ability, false);
+		// The form's own height replaces the old one: a hover or flying form rises to its height at once, a walking
+		// form comes down, and a rise or landing still under way is dropped.
+		final CTimer altitudeAdjustment = (CTimer) localStore.get(ABLocalStoreKeys.ACTIVE_ALTITUDE_ADJUSTMENT);
+		if (altitudeAdjustment != null) {
+			game.unregisterTimer(altitudeAdjustment);
+			localStore.remove(ABLocalStoreKeys.ACTIVE_ALTITUDE_ADJUSTMENT);
+		}
+		setUnitID(game, localStore, unit, newType, keepRatios, addAlternateTagAfter, actions, ability, true);
 		if (playMorph) {
 			TransformationHandler.playMorphAnimation(unit, addAlternateTagAfter);
 		}

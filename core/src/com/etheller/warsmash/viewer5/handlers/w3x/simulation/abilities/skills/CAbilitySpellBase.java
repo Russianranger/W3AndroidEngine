@@ -320,10 +320,11 @@ public abstract class CAbilitySpellBase extends AbstractGenericSingleIconNoSmart
 	}
 
 	/**
-	 * Whether the "Cast" field holds the caster between the channel and cast events (generic spells ignore it).
+	 * Whether the casting time field holds the caster between the channel and cast events (measured on 1.29); some
+	 * spells use the field for something else.
 	 */
 	public boolean isCastingTimeBeforeCast() {
-		return false;
+		return true;
 	}
 
 	/**

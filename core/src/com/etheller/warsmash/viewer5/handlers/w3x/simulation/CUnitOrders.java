@@ -49,7 +49,10 @@ final class CUnitOrders {
 			} else {
 				self.acquisition.nextIdleAcquireScanTick = game.getGameTurnTick();
 			}
+			boolean keepsAnimation = false;
 			if (self.orders.currentBehavior != null) {
+				keepsAnimation = !interrupted && (behavior == self.stopBehavior)
+						&& self.orders.currentBehavior.leavesAnimation();
 				self.orders.currentBehavior.end(game, interrupted);
 			}
 
@@ -58,7 +61,10 @@ final class CUnitOrders {
 			self.orders.currentBehavior = behavior;
 
 			if (self.orders.currentBehavior != null) {
-				self.orders.currentBehavior.begin(game);
+				// All an idle unit does at its start is to stand.
+				if (!keepsAnimation) {
+					self.orders.currentBehavior.begin(game);
+				}
 
 				if (self.orders.currentBehavior.getHighlightOrderId() != lastBehaviorHighlightOrderId) {
 					self.stateNotifier.ordersChanged();
@@ -101,6 +107,9 @@ final class CUnitOrders {
 			return;
 		}
 		if (self.isChannelOrdersLocked() && !autoOrder && ((order == null) || (order.getOrderId() == OrderIds.stop))) {
+			return;
+		}
+		if (self.isScriptPaused() && !autoOrder && ((order instanceof COrderTargetPoint) || (order instanceof COrderTargetWidget))) {
 			return;
 		}
 		if (!queue) {
@@ -333,7 +342,8 @@ final class CUnitOrders {
 			order(self, simulation, new COrderNoTarget(self.playerIndex, 0, orderId, false), false, autoOrder);
 			return true;
 		}
-		if (self.removedFromGame || self.isLoaded() || CAbilityMirrorImage.isHidingCaster(self)) {
+		if (self.removedFromGame || self.isLoaded() || CAbilityMirrorImage.isHidingCaster(self)
+				|| (self.isScriptPaused() && !autoOrder && (target != null))) {
 			return false;
 		}
 		for (final CAbility ability : self.abilities) {

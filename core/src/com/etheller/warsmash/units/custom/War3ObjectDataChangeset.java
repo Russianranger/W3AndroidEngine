@@ -389,6 +389,10 @@ public final class War3ObjectDataChangeset {
 				if (existingObject == null) {
 					existingObject = new ObjectDataChangeEntry(origid, newid);
 				}
+				else {
+					// A table read later redefines the custom object on its own base object.
+					existingObject.setOldId(origid);
+				}
 			}
 			if (this.version >= 3) {
 				final int reforged133JunkCount = stream.readInt();

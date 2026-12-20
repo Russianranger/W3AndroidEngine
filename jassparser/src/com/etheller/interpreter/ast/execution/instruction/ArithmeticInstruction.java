@@ -1,6 +1,7 @@
 package com.etheller.interpreter.ast.execution.instruction;
 
 import com.etheller.interpreter.ast.execution.JassThread;
+import com.etheller.interpreter.ast.execution.ThreadStopLog;
 import com.etheller.interpreter.ast.expression.ArithmeticSign;
 import com.etheller.interpreter.ast.value.IntegerJassValue;
 import com.etheller.interpreter.ast.value.JassValue;
@@ -53,7 +54,12 @@ public class ArithmeticInstruction implements JassInstruction {
 		}
 		catch (final ArithmeticException exception) {
 			// The original game silently stops a thread that divides by zero; the game and other threads go on.
-			Log.error("JASS thread stopped: division by zero in " + thread.describeCallStack());
+			final int total = thread.globalScope.getThreadStopLog().count(thread.stackFrame.functionNameMetaData,
+					ThreadStopLog.DIVISION_BY_ZERO, thread.stackFrame.debugLineNo, 0);
+			if (total != 0) {
+				Log.error("JASS thread stopped: division by zero in " + thread.describeCallStack() + " at line "
+						+ thread.stackFrame.debugLineNo + ThreadStopLog.suffix(total));
+			}
 			thread.halt();
 			return;
 		}

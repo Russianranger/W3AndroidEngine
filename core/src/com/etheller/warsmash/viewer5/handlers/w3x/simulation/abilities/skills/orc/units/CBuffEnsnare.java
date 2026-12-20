@@ -40,10 +40,12 @@ public class CBuffEnsnare extends CBuffTimed {
 
 	@Override
 	protected void onBuffAdd(final CSimulation game, final CUnit unit) {
+		// the snare drops the height to 0 as it is added: the unit comes down from where it flew
+		final float flyHeightBefore = unit.getFlyHeight();
 		unit.addStateModBuff(this.snareBuff);
 		unit.computeUnitState(game, StateModBuffType.SNARED);
 		if (this.flying) {
-			final float startHeight = unit.getUnitType().getDefaultFlyingHeight();
+			final float startHeight = flyHeightBefore;
 			this.scriptFlyHeight = startHeight;
 			final float targetHeight = Math.min(this.airUnitHeight, startHeight);
 			final int lowerTicks = CTimer.wholeSteps(this.airUnitLowerDuration);

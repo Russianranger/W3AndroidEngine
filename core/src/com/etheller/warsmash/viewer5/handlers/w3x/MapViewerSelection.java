@@ -1,5 +1,6 @@
 package com.etheller.warsmash.viewer5.handlers.w3x;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +62,33 @@ final class MapViewerSelection {
 		final int row = frame.units.indexOf(widget.getSimulationWidget().getHandleId(),
 				widget.getSimulationWidget().getCreationSerial());
 		return row < 0 ? 0 : frame.units.flags[row];
+	}
+
+	/** Whether the game is shown from frames and the one being shown does not have the unit yet. */
+	private static boolean awaitsFrame(final War3MapViewer viewer, final RenderWidget widget) {
+		final PresentationClock clock = viewer.getPresentation();
+		if ((clock == null) || !(widget instanceof RenderUnit)) {
+			return false;
+		}
+		final SimFrame frame = clock.frameBefore();
+		return (frame == null) || (frame.units.indexOf(widget.getSimulationWidget().getHandleId(),
+				widget.getSimulationWidget().getCreationSerial()) < 0);
+	}
+
+	/**
+	 * A script can select a unit in the step that makes it, before any frame says how the local player sees it: its
+	 * circle gets its colour once one does.
+	 */
+	static void recolorAwaitedCircles(final War3MapViewer viewer) {
+		if (!viewer.selectionAwaitsFrame) {
+			return;
+		}
+		for (final RenderWidget widget : viewer.selected) {
+			if (awaitsFrame(viewer, widget)) {
+				return;
+			}
+		}
+		doSelectUnit(viewer, new ArrayList<>(viewer.selected));
 	}
 
 	/** The selection circle's colour key: n neutral, e enemy, f friend (shared control). */
@@ -130,6 +158,7 @@ final class MapViewerSelection {
 		}
 		viewer.selectedSplatModelKeys.clear();
 		viewer.selected.clear();
+		viewer.selectionAwaitsFrame = false;
 	}
 
 	static void doUnselectUnit(final War3MapViewer viewer, final RenderWidget widget) {
@@ -200,6 +229,7 @@ final class MapViewerSelection {
 				}
 			}
 			viewer.selected.add(unit);
+			viewer.selectionAwaitsFrame |= awaitsFrame(viewer, unit);
 		}
 		for (final Map.Entry<String, Terrain.Splat> entry : splats.entrySet()) {
 			final String path = entry.getKey();

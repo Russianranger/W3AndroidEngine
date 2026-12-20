@@ -6,16 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.badlogic.gdx.math.Vector3;
 import com.etheller.warsmash.viewer5.handlers.mdx.MdxComplexInstance;
+import com.etheller.warsmash.viewer5.handlers.mdx.Sequence;
 import com.etheller.warsmash.viewer5.handlers.mdx.SequenceLoopMode;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.PrimaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.AnimationTokens.SecondaryTag;
 import com.etheller.warsmash.viewer5.handlers.w3x.rendersim.RenderSpellEffect;
+import com.hiveworkshop.rms.parsers.mdlx.MdlxSequence;
 
 /**
  * An effect that has no model instance (its model is gone, or was never kept) must still be saved with what shows
@@ -100,5 +104,73 @@ class SavedEffectTest {
 		assertEquals(0.5f, field(saved, SavedEffect.class, "pitch"));
 		assertEquals(0.75f, field(saved, SavedEffect.class, "roll"));
 		assertEquals(PrimaryTag.STAND, RenderSpellEffect.STAND_THEN_DEATH[0]);
+	}
+
+	/** An instance without a model, which only keeps the sequence it was told to play. */
+	private static final class PlayingInstance extends MdxComplexInstance {
+		private int played;
+		private int plays;
+
+		private PlayingInstance() {
+			super(null);
+		}
+
+		@Override
+		public MdxComplexInstance setSequence(final int id) {
+			this.played = id;
+			this.plays++;
+			this.sequenceEnded = false;
+			return this;
+		}
+
+		@Override
+		public MdxComplexInstance setSequenceLoopMode(final SequenceLoopMode mode) {
+			return this;
+		}
+	}
+
+	private static Sequence sequence(final String name) {
+		final MdlxSequence sequence = new MdlxSequence();
+		sequence.name = name;
+		return new Sequence(sequence);
+	}
+
+	private static RenderSpellEffect shownAgain(final PlayingInstance instance, final String... sequences)
+			throws Exception {
+		final RenderSpellEffect effect = effect(instance, 1, 2, 0);
+		final List<Sequence> list = new ArrayList<>();
+		for (final String name : sequences) {
+			list.add(sequence(name));
+		}
+		set(effect, "sequences", list);
+		// as a loaded game shows an effect again
+		effect.holdUntilDestroyed();
+		effect.setAnimations(RenderSpellEffect.STAND_THEN_DEATH, false);
+		return effect;
+	}
+
+	private static PlayingInstance playingInstance() throws Exception {
+		final Field unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+		unsafeField.setAccessible(true);
+		return (PlayingInstance) ((sun.misc.Unsafe) unsafeField.get(null)).allocateInstance(PlayingInstance.class);
+	}
+
+	@Test
+	void effectOfALoadedGamePlaysItsDeathOnceWhenItsOwnerEndsIt() throws Exception {
+		final PlayingInstance instance = playingInstance();
+		final RenderSpellEffect effect = shownAgain(instance, "Stand", "Death");
+		final int before = instance.plays;
+		effect.setAnimations(RenderSpellEffect.DEATH_ONLY, true);
+		assertEquals(1, instance.played);
+		assertEquals(before + 1, instance.plays);
+	}
+
+	@Test
+	void effectOfALoadedGameWithoutADeathAnimationEnds() throws Exception {
+		final PlayingInstance instance = playingInstance();
+		final RenderSpellEffect effect = shownAgain(instance, "Stand");
+		effect.setAnimations(RenderSpellEffect.DEATH_ONLY, true);
+		assertEquals(0, instance.played);
+		assertFalse(effect.isLasting());
 	}
 }

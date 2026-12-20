@@ -309,6 +309,15 @@ public class CAbilityInventory extends AbstractGenericNoIconAbility {
 		return this.itemsHeld[slotIndex];
 	}
 
+	/** The ability that an item-use order casts, null when the slot it names has none to use. */
+	public CAbility getUsedAbility(final CSimulation game, final int orderId) {
+		if ((orderId < OrderIds.itemUseFirst(nineSlots(game))) || (orderId > OrderIds.itemUseLast(nineSlots(game)))) {
+			return null;
+		}
+		final int slot = itemUseSlot(game, orderId);
+		return (slot < 0) || this.itemsHeldAbilities[slot].isEmpty() ? null : this.itemsHeldAbilities[slot].get(0);
+	}
+
 	/** The spell book carried in the slot an item-use order names, or null if the order is not for one. */
 	public CAbilityItemSpellBook getSpellBookForOrder(final CSimulation game, final int orderId) {
 		if ((orderId < OrderIds.itemUseFirst(nineSlots(game))) || (orderId > OrderIds.itemUseLast(nineSlots(game)))) {

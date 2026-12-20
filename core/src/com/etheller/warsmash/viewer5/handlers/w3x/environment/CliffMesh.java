@@ -43,7 +43,11 @@ public class CliffMesh {
 	public CliffMesh(final String path, final DataSource dataSource, final GL30 gl) throws IOException {
 		this.gl = gl;
 		if (path.endsWith(".mdx") || path.endsWith(".MDX")) {
-			final MdlxModel model = new MdlxModel(dataSource.read(path));
+			final java.nio.ByteBuffer bytes = dataSource.read(path);
+			if (bytes == null) {
+				throw new java.io.FileNotFoundException(path + " (not in the game data)");
+			}
+			final MdlxModel model = new MdlxModel(bytes);
 			final MdlxGeoset geoset = model.getGeosets().get(0);
 
 			this.vertexBuffer = gl.glGenBuffer();

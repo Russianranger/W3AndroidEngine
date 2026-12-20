@@ -6,7 +6,9 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -63,5 +65,19 @@ class SavedGameLoadabilityCacheTest {
 		file.setLastModified(stamp);
 		assertEquals(SavedGame.Loadability.OTHER_VERSION, SavedGame.loadability(handle));
 		Files.delete(file.toPath());
+	}
+
+	@Test
+	public void aSaveWrittenOverAnotherTakesItsPlace() throws Exception {
+		final File file = new File(this.folder, "d.w3z");
+		final FileHandle handle = new FileHandle(file);
+		for (int i = 1; i <= 5; i++) {
+			write(file, 0x57534D53, 9999);
+			file.setLastModified(i * 10_000L);
+			SavedGame.loadability(handle);
+		}
+		final Field checked = SavedGame.class.getDeclaredField("CHECKED");
+		checked.setAccessible(true);
+		assertEquals(1, ((Map<?, ?>) checked.get(null)).size());
 	}
 }

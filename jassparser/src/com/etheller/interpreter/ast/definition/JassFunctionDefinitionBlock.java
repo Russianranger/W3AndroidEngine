@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.etheller.interpreter.ast.function.UserJassFunction;
 import com.etheller.interpreter.ast.qualifier.JassQualifier;
+import com.etheller.interpreter.ast.scope.GlobalScope;
 import com.etheller.interpreter.ast.scope.Scope;
 import com.etheller.interpreter.ast.statement.JassStatement;
 import com.etheller.interpreter.ast.type.JassTypeToken;
@@ -26,6 +27,16 @@ public class JassFunctionDefinitionBlock extends JassCodeDefinitionBlock impleme
 		if (JassSettings.LOG_FUNCTION_DEFINITIONS) {
 			Log.info("Defining jass user function: " + this.getName());
 		}
+	}
+
+	public JassFunctionDefinitionBlock withoutStatements() {
+		return new JassFunctionDefinitionBlock(getLineNo(), getSourceFile(), getQualifiers(), getName(), null,
+				getParameterDefinitions(), getReturnType());
+	}
+
+	/** Makes the function known to the scope, whose instructions come from elsewhere. */
+	public void declare(final Scope scope, final GlobalScope globalScope) {
+		globalScope.declareFunction(getName(), createCode(scope));
 	}
 
 	private UserJassFunction createCode(final Scope globalScope) {

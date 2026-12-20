@@ -440,14 +440,18 @@ public final class SavedGame {
 		return loadability(file, null);
 	}
 
-	/** What reading a save's header and class table showed; it stays true for as long as the file is unchanged. */
+	/**
+	 * What reading a save's header and class table showed; it stays true for as long as the file is unchanged. The header
+	 * itself is not kept: with the script positions of a big map it is close to a megabyte for every save in the folder.
+	 */
 	private static final class Checked {
 		final Loadability reason;
-		final Header header;
+		final String mapFile;
+		String state;
 
-		Checked(final Loadability reason, final Header header) {
+		Checked(final Loadability reason, final String mapFile) {
 			this.reason = reason;
-			this.header = header;
+			this.mapFile = mapFile;
 		}
 	}
 
@@ -489,7 +493,7 @@ public final class SavedGame {
 		catch (final IOException | RuntimeException e) {
 			return new Checked(Loadability.OTHER_VERSION, null);
 		}
-		return new Checked(Loadability.LOADABLE, header);
+		return new Checked(Loadability.LOADABLE, header.mapFile);
 	}
 
 	/**
@@ -497,13 +501,16 @@ public final class SavedGame {
 	 * map can only be checked that far once loading started.
 	 */
 	public static Loadability loadability(final FileHandle file, final War3MapViewer running) {
-		final String cacheKey = failureKey(file) + "|" + file.length();
+		// By path alone, so that a save written over another takes its place.
+		final String cacheKey = file.path();
+		final String state = file.lastModified() + "|" + file.length();
 		Checked checked;
 		synchronized (CHECKED) {
 			checked = CHECKED.get(cacheKey);
 		}
-		if (checked == null) {
+		if ((checked == null) || !state.equals(checked.state)) {
 			checked = checkFile(file);
+			checked.state = state;
 			if (checked.reason != Loadability.DAMAGED) {
 				synchronized (CHECKED) {
 					if (CHECKED.size() >= CHECKED_LIMIT) {
@@ -516,20 +523,19 @@ public final class SavedGame {
 		if (checked.reason != Loadability.LOADABLE) {
 			return checked.reason;
 		}
-		final Header header = checked.header;
 		final Loadability failed = FAILED_LOADS.get(failureKey(file));
 		if (failed != null) {
 			return failed;
 		}
-		if ((running != null) && (running.simulation != null) && sameMap(header.mapFile, running.getMapFileName())) {
+		if ((running != null) && (running.simulation != null) && sameMap(checked.mapFile, running.getMapFileName())) {
 			try {
-				final String mismatch = scriptsMismatch(header, running);
+				final String mismatch = scriptsMismatch(readHeader(file), running);
 				if (mismatch != null) {
 					Log.error("Saved game " + file.name() + " cannot be loaded: " + mismatch);
 					return Loadability.OTHER_SCRIPTS;
 				}
 			}
-			catch (final RuntimeException e) {
+			catch (final IOException | RuntimeException e) {
 				Log.error(e);
 				return Loadability.DAMAGED;
 			}

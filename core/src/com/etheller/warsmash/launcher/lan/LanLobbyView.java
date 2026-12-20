@@ -56,6 +56,8 @@ public final class LanLobbyView {
 		public boolean teamFixed;
 		/** The host can open the slot's menu (Open, Closed, Computer): an open, closed or computer slot. */
 		public boolean hostMenu;
+		/** A free seat this player can move to: the host's menu of it and a guest's tap offer it. */
+		public boolean takeable;
 		/** Another person's seat that the host may take back; a seat a person holds has no menu of its own. */
 		public boolean kickable;
 	}
@@ -179,6 +181,7 @@ public final class LanLobbyView {
 				row.kind = OPEN;
 				row.name = LanText.slotOpen();
 				row.hostMenu = view.iAmHost;
+				row.takeable = myId != LanProtocol.NO_PARTICIPANT;
 				break;
 			}
 			view.rows.add(row);

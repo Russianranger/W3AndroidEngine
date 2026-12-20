@@ -468,11 +468,22 @@ final class LobbyPage extends LauncherViews {
 		if (row.hostMenu) {
 			final String[] items;
 			final int selected;
-			items = new String[] { glue("OPEN"), glue("CLOSED"), LanText.computer(0), LanText.computer(1), LanText.computer(2) };
-			selected = row.kind == LanLobbyView.OPEN ? 0 : row.kind == LanLobbyView.CLOSED ? 1 : 2 + row.computerLevel;
-			place(cell, dropdown(items, selected, true, ph, size, choice -> {
+			// A free seat also offers moving the host there, as the first line.
+			final int lead = row.takeable ? 1 : 0;
+			final String[] menu = { glue("OPEN"), glue("CLOSED"), LanText.computer(0), LanText.computer(1), LanText.computer(2) };
+			items = new String[menu.length + lead];
+			if (row.takeable) {
+				items[0] = LanText.slotTake();
+			}
+			System.arraycopy(menu, 0, items, lead, menu.length);
+			selected = lead + (row.kind == LanLobbyView.OPEN ? 0 : row.kind == LanLobbyView.CLOSED ? 1 : 2 + row.computerLevel);
+			place(cell, dropdown(items, selected, true, ph, size, picked -> {
 				final LanLauncherModel model = this.activity.lan();
-				if (choice == 0) {
+				final int choice = picked - lead;
+				if (choice < 0) {
+					model.takeSlot(slot);
+				}
+				else if (choice == 0) {
 					model.hostSlot(slot, LanProtocol.ACTION_OPEN, 0);
 				}
 				else if (choice == 1) {
@@ -486,6 +497,7 @@ final class LobbyPage extends LauncherViews {
 		else if (row.kind == LanLobbyView.OPEN) {
 			final TextView open = text(row.name, size, this.activity.art.text2());
 			open.setGravity(Gravity.CENTER_VERTICAL);
+			open.setTooltipText(LanText.slotTake());
 			onTap(open, false, v -> this.activity.lan().takeSlot(slot));
 			place(cell, open, x1, py, nameW - 8, ph);
 			return cell;

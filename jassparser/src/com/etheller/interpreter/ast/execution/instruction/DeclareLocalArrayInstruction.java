@@ -11,6 +11,10 @@ public class DeclareLocalArrayInstruction implements JassInstruction {
 		this.arrayType = arrayType;
 	}
 
+	public ArrayJassType getArrayType() {
+		return this.arrayType;
+	}
+
 	@Override
 	public void run(final JassThread thread) {
 		thread.stackFrame.push(new ArrayJassValue(this.arrayType));

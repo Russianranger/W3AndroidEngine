@@ -1125,8 +1125,12 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		}
 		this.cinematics.updateInterfaceFade(deltaTime);
 		this.infoPanel.updatePortraitWait(deltaTime);
+		showDeadHeroPortrait();
 		this.portrait.update(deltaTime);
 		this.portrait.showWhenTexturesReady();
+		if (this.arenaHud != null) {
+			this.arenaHud.setPortraitModelShown((this.portrait.modelInstance != null) && this.portrait.modelInstance.shown());
+		}
 		if (this.lipSync != null) {
 			this.lipSync.update();
 		}
@@ -1293,7 +1297,9 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 			}
 			else {
 				this.commands.setCursorState(MenuCursorState.TARGET_CURSOR);
-				this.activeCommand.visit(this.commands.cursorTargetSetupVisitor.reset(baseMouseX, baseMouseY));
+				if ((this.arenaHud == null) || !this.arenaHud.aimsCast()) {
+					this.activeCommand.visit(this.commands.cursorTargetSetupVisitor.reset(baseMouseX, baseMouseY));
+				}
 			}
 		}
 		else {
@@ -2587,7 +2593,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		return this.ringView;
 	}
 
-	private ArenaSkin arenaSkin() {
+	ArenaSkin arenaSkin() {
 		if (this.arenaSkin == null) {
 			this.arenaSkin = new ArenaSkin(this.rootFrame, this.war3MapViewer.isPackageInterface());
 		}
@@ -2782,7 +2788,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 			return null;
 		}
 		// With nothing selected, as after the hero dies, the portrait has no model and its window would stay black.
-		if (this.arenaHud.window().isModal() || (arenaHudUnit() == null)) {
+		if (this.arenaHud.window().isModal() || ((arenaHudUnit() == null) && (this.deadHeroPortraitUnit == null))) {
 			return out.set(0, 0, 0, 0);
 		}
 		return this.arenaHud.portraitBounds(out);
@@ -3202,6 +3208,49 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		return 0;
 	}
 
+	/** The own hero's render peer the portrait shows while it is dead and nothing is selected, else null. */
+	private RenderUnit deadHeroPortraitUnit;
+
+	/**
+	 * While the player's hero is dead and nothing is selected, the portrait keeps showing the hero's own model, as a
+	 * picture only: the selection, the sounds and the simulation are not touched. A selection takes the portrait as
+	 * always; an empty one gives it back to the hero. Reads the roster copy and the render side's own peers.
+	 */
+	private void showDeadHeroPortrait() {
+		RenderUnit want = null;
+		if (this.arenaHudOn && (this.selectedUnit == null)) {
+			final HeroArenaRoster.Slot mine = ownArenaSlot();
+			if ((mine != null) && mine.known && mine.dead && (mine.heroId != 0)) {
+				want = (this.deadHeroPortraitUnit != null) && (this.deadHeroPortraitUnit.getSimulationUnit()
+						.getHandleId() == mine.heroId) ? this.deadHeroPortraitUnit : renderUnitOfHandle(mine.heroId);
+			}
+		}
+		if (want != null) {
+			this.deadHeroPortraitUnit = want;
+			this.portrait.setSelectedUnit(want);
+		}
+		else if (this.deadHeroPortraitUnit != null) {
+			this.deadHeroPortraitUnit = null;
+			if (this.selectedUnit == null) {
+				this.portrait.setSelectedUnit(null);
+			}
+		}
+	}
+
+	private RenderUnit renderUnitOfHandle(final int handleId) {
+		return this.war3MapViewer.getRenderPeerOfHandle(handleId);
+	}
+
+	private HeroArenaRoster.Slot ownArenaSlot() {
+		for (int i = 0; i < this.arenaRoster.allyCount(); i++) {
+			final HeroArenaRoster.Slot place = this.arenaRoster.ally(i);
+			if (place.mine) {
+				return place;
+			}
+		}
+		return null;
+	}
+
 	private boolean arenaHeroKnown;
 	private boolean arenaHeroDead;
 	private War3ID arenaHeroType;
@@ -3307,6 +3356,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 			final long now = TimeUtils.millis();
 			// The console draws from what the frame says of the unit, its skills, items and the minions.
 			this.arenaHud.update(now);
+			this.arenaHud.setOwnHero(ownArenaSlot());
 			this.arenaHud.render(batch, arenaHudModel(), now);
 		}
 		if (arenaBarOn()) {

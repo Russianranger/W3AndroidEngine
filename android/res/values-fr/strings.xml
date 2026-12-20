@@ -445,6 +445,8 @@ Android n\'installera pas la version officielle par-dessus cette copie, car elle
     <string name="game_closed_line">Relancez-le ; la dernière sauvegarde automatique est dans Charger une partie sauvegardée.</string>
     <string name="game_closed_plain">Relancez-le.</string>
     <string name="game_not_started">Le jeu n\'a pas pu démarrer.</string>
+    <string name="game_not_started_data">Les fichiers du jeu sont introuvables à l\'endroit défini dans les Options. Choisissez de nouveau le dossier du jeu : Options, Dev, Données du jeu, Changer.</string>
+    <string name="game_not_started_plain">Vérifiez le dossier du jeu dans les Options (Dev, Données du jeu), puis réessayez. Si cela échoue encore, créez un rapport de bogue avec le bouton ci-dessous.</string>
     <string name="game_map_unreadable">La carte n\'a pas pu être lue.</string>
     <string name="map_issue_lua">Cette carte utilise un script Lua, et la bibliothèque Lua n\'est pas disponible sur ce système.</string>
     <string name="map_issue_no_script">Cette carte n\'a pas de script et ne peut pas être jouée.</string>
@@ -761,6 +763,7 @@ Android n\'installera pas la version officielle par-dessus cette copie, car elle
     <string name="lan_launch_failed">La partie n\'a pas pu démarrer.</string>
     <string name="lan_slot_open">Ouvert</string>
     <string name="lan_slot_closed">Fermé</string>
+    <string name="lan_slot_take">Prendre cet emplacement</string>
     <string name="build_debug">Version de débogage</string>
     <string name="build_not_official">Pas une version officielle</string>
     <string name="build_not_official_notice">Pas une version officielle – obtenez-la sur %1$s</string>
@@ -983,7 +986,7 @@ Android n\'installera pas la version officielle par-dessus cette copie, car elle
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">Le héros revient à l\'ennemi qu\'il devait attaquer ; Portée est la distance de recherche du bouton Attaque ; glissez depuis une compétence pour la viser avec la roue</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@ Android n\'installera pas la version officielle par-dessus cette copie, car elle
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Roue de sort</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

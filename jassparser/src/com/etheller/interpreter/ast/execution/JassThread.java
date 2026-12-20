@@ -79,7 +79,12 @@ public class JassThread {
 	 */
 	public boolean countOps(final int opCost) {
 		if ((this.opCount += opCost) >= JassSettings.OP_LIMIT) {
-			Log.warn("JASS thread stopped: operation limit in " + describeCallStack());
+			final BeginFunctionInstruction function = this.stackFrame.functionNameMetaData;
+			final int total = this.globalScope.getThreadStopLog().count(function, ThreadStopLog.OPERATION_LIMIT,
+					this.stackFrame.debugLineNo, 0);
+			if (total != 0) {
+				Log.warn("JASS thread stopped: operation limit in " + describeCallStack() + ThreadStopLog.suffix(total));
+			}
 			halt();
 			return false;
 		}

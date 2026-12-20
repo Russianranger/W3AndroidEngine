@@ -1,0 +1,52 @@
+package com.etheller.warsmash.viewer5.handlers.w3x;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL30;
+
+class SplatShownAgainTest {
+	private static final float ABOVE_GROUND = 5;
+
+	private GL30 before;
+
+	@BeforeEach
+	public void noDrawing() {
+		this.before = Gdx.gl30;
+		Gdx.gl30 = (GL30) Proxy.newProxyInstance(GL30.class.getClassLoader(), new Class<?>[] { GL30.class },
+				(proxy, method, args) -> method.getReturnType() == int.class ? (Object) 1 : null);
+	}
+
+	@AfterEach
+	public void restore() {
+		Gdx.gl30 = this.before;
+	}
+
+	@Test
+	public void aSplatHiddenAndShownKeepsItsHeightAboveTheGround() throws Exception {
+		final float[] centerOffset = { 0, 0 };
+		final SplatModel.SplatMover[] made = new SplatModel.SplatMover[1];
+		final List<float[]> places = new ArrayList<>();
+		places.add(new float[] { 100, 100, 172, 172, ABOVE_GROUND });
+		final List<Consumer<SplatModel.SplatMover>> users = new ArrayList<>();
+		users.add(mover -> made[0] = mover);
+		new SplatModel(Gdx.gl30, null, places, centerOffset, users, true, false, true, false);
+		made[0].hide();
+		made[0].show(centerOffset);
+		final Field vertices = SplatModel.SplatMover.class.getDeclaredField("vertices");
+		vertices.setAccessible(true);
+		for (final Object vertex : (List<?>) vertices.get(made[0])) {
+			assertEquals(ABOVE_GROUND, ((float[]) vertex)[2]);
+		}
+	}
+}

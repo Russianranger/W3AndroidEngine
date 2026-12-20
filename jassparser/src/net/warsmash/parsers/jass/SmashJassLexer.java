@@ -727,7 +727,12 @@ class SmashJassLexer {
       char value = packed.charAt(i++);
       do map[j++] = value; while (--count > 0);
     }
-    return map;
+    /* class 0 is what the characters after the last known one are; the rest of the map is 2 MB of it */
+    int used = map.length;
+    while ((used > 0) && (map[used - 1] == 0)) {
+      used--;
+    }
+    return java.util.Arrays.copyOf(map, used);
   }
 
 
@@ -1061,7 +1066,8 @@ class SmashJassLexer {
               zzCurrentPosL += Character.charCount(zzInput);
             }
           }
-          int zzNext = zzTransL[ zzRowMapL[zzState] + zzCMapL[zzInput] ];
+          int zzNext = zzTransL[ zzRowMapL[zzState]
+              + (zzInput < zzCMapL.length ? zzCMapL[zzInput] : 0) ];
           if (zzNext == -1) break zzForAction;
           zzState = zzNext;
 

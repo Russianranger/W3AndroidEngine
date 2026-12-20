@@ -1,8 +1,12 @@
 package com.etheller.interpreter.ast.definition;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.etheller.interpreter.ast.debug.DebuggingJassStatement;
 import com.etheller.interpreter.ast.scope.Scope;
+import com.etheller.interpreter.ast.statement.JassGlobalDefinitionStatement;
+import com.etheller.interpreter.ast.statement.JassGlobalStatement;
 import com.etheller.interpreter.ast.statement.JassStatement;
 import com.etheller.interpreter.ast.util.JassProgram;
 
@@ -19,6 +23,34 @@ public class JassGlobalsDefinitionBlock implements JassDefinitionBlock {
 
 	public List<JassStatement> getGlobalStatements() {
 		return this.globalStatements;
+	}
+
+	public JassGlobalsDefinitionBlock withoutValues() {
+		final List<JassStatement> declarations = new ArrayList<>(this.globalStatements.size());
+		for (JassStatement statement : this.globalStatements) {
+			if (statement instanceof DebuggingJassStatement) {
+				statement = ((DebuggingJassStatement) statement).getDelegate();
+			}
+			if (statement instanceof JassGlobalDefinitionStatement) {
+				declarations.add(((JassGlobalDefinitionStatement) statement).withoutValue());
+			}
+			else if (statement != null) {
+				declarations.add(statement);
+			}
+		}
+		return new JassGlobalsDefinitionBlock(this.lineNo, this.file, declarations);
+	}
+
+	/** Makes the globals of a block {@link #withoutValues()}; the instructions that set them come from elsewhere. */
+	public void declare(final Scope scope) {
+		for (final JassStatement statement : this.globalStatements) {
+			if (statement instanceof JassGlobalDefinitionStatement) {
+				((JassGlobalDefinitionStatement) statement).declare(scope);
+			}
+			else {
+				((JassGlobalStatement) statement).declare(scope);
+			}
+		}
 	}
 
 	@Override

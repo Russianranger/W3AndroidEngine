@@ -1487,6 +1487,7 @@ final class CampaignNatives {
 			if ((unit == null) || (location == null) || (HeroNatives.scriptHeroData(unit) == null) || !unit.isDead()) {
 				return BooleanJassValue.FALSE;
 			}
+			CustomMapNatives.noteRevivalTimer(this.simulation, unit, triggerScope);
 			unit.reviveHeroAtPoint(this.simulation, location.x, location.y, bool(arguments, 2));
 			return BooleanJassValue.TRUE;
 		});

@@ -10,6 +10,7 @@ import com.etheller.warsmash.util.SafeParse;
 
 public abstract class HashedGameObject implements GameObject {
 	FieldMap fields = new FieldMap();
+	private Set<StringKey> blankFields;
 	String id;
 	ObjectData parentTable;
 
@@ -176,10 +177,25 @@ public abstract class HashedGameObject implements GameObject {
 		final StringKey key = new StringKey(field);
 		if (value.isEmpty()) {
 			this.fields.remove(key);
+			if (this.blankFields == null) {
+				this.blankFields = new HashSet<>(2);
+			}
+			this.blankFields.add(key);
 		}
 		else {
 			this.fields.put(sharedKey(field), sharedList(value.toArray(new String[0])));
+			if (this.blankFields != null) {
+				this.blankFields.remove(key);
+			}
 		}
+	}
+
+	/**
+	 * Whether a text file gave the field an empty value ("Targetart="), which keeps a base object's value from being
+	 * inherited as a missing field would.
+	 */
+	public boolean isBlankField(final String field) {
+		return (this.blankFields != null) && this.blankFields.contains(new StringKey(field));
 	}
 
 	@Override

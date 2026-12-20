@@ -128,6 +128,24 @@ class GameResultTest {
 	}
 
 	@Test
+	void aMissingGameFileIsToldApartFromOtherFailures() {
+		final GameResult failed = new GameResult();
+		failed.result = "error";
+		failed.map = "maps/frozenthrone/campaign/orcx01_02.w3x";
+		assertFalse(failed.dataFilesProblem());
+		failed.reason = "IllegalArgumentException: No such map file: a.w3x";
+		assertTrue(failed.dataFilesProblem());
+		failed.reason = "FileNotFoundException: data.003 (No such file)";
+		assertTrue(failed.dataFilesProblem());
+		failed.reason = "NoSuchFileException: Data/data/data.003";
+		assertTrue(failed.dataFilesProblem());
+		failed.reason = "GdxRuntimeException: Couldn't load file: x";
+		assertTrue(failed.dataFilesProblem());
+		failed.reason = "NullPointerException";
+		assertFalse(failed.dataFilesProblem());
+	}
+
+	@Test
 	void theFirstFormatStillReads() {
 		final GameResult read = GameResult.fromJson("{\n  \"version\": 1,\n  \"result\": \"defeat\",\n"
 				+ "  \"source\": \"campaign\",\n  \"map\": \"Maps\\\\Campaign\\\\Prologue02.w3m\",\n"

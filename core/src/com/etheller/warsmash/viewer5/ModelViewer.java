@@ -228,6 +228,17 @@ public abstract class ModelViewer {
 		return !this.pendingModels.isEmpty();
 	}
 
+	/** Whether a pending model is to be built now: one that waits for its next reading does not hold up a loading. */
+	public boolean hasPendingModelsToBuild() {
+		final long now = System.nanoTime();
+		for (final Model<?> model : this.pendingModels) {
+			if (!model.waitsToLoadAgain(now)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public int pendingModelCount() {
 		return this.pendingModels.size();
 	}
@@ -240,6 +251,33 @@ public abstract class ModelViewer {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Builds the models units are about to be shown with and uploads their textures, a slice at a time, so a loading
+	 * screen can draw between them. One whose file could not be read is left to the game, which reads it again later.
+	 *
+	 * @return whether none of them is left
+	 */
+	public boolean finishUrgentModelsNext(final long nanos) {
+		final long now = System.nanoTime();
+		for (final Model<?> model : this.pendingModels) {
+			if (model.isUrgent() && !model.waitsToLoadAgain(now)) {
+				final boolean before = setDeferTextureLoads(true);
+				try {
+					finishReadyModels(nanos);
+				}
+				finally {
+					setDeferTextureLoads(before);
+				}
+				return false;
+			}
+		}
+		final long end = now + nanos;
+		while (hasDeferredTextures() && (System.nanoTime() < end)) {
+			loadNextDeferredTexture();
+		}
+		return !hasDeferredTextures();
 	}
 
 	/**
@@ -986,7 +1024,17 @@ public abstract class ModelViewer {
 							this.pendingModels.add((Model<?>) resource);
 						}
 						else {
-							resource.loadData(stream, null);
+							try {
+								resource.loadData(stream, null);
+							}
+							catch (final OutOfMemoryError e) {
+								if (!(resource instanceof Model)) {
+									throw e;
+								}
+								// the heap ran out reading it: what was made is freed, and it is read again later
+								Log.error(e);
+								((Model<?>) resource).memoryRanOut();
+							}
 							if ((resource instanceof Model) && ((Model<?>) resource).loadsAgainAfterFailure()) {
 								final Model<?> model = (Model<?>) resource;
 								model.setPending(true);

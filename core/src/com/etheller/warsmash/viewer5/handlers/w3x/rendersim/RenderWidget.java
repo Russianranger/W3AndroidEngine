@@ -432,8 +432,12 @@ public interface RenderWidget {
 				// animation done
 				if ((this.instance.sequence != -1) && (((MdxModel) this.instance.model).getSequences()
 						.get(this.instance.sequence).getFlags() == 0)) {
-					// animation is a looping animation
-					if (this.currentSequenceIndex != -1) {
+					// animation is a looping animation, which makes way for a queued one when its cycle ends (1.29)
+					final QueuedAnimation nextAnimation = this.animationQueue.poll();
+					if (nextAnimation != null) {
+						playQueued(nextAnimation);
+					}
+					else if (this.currentSequenceIndex != -1) {
 						playAnimation(true, this.currentSequenceIndex, this.currentSpeedRatio,
 								this.currentlyAllowingRarityVariations);
 					}

@@ -79,4 +79,40 @@ class MapObjectChangesetsTest {
 		Files.write(folder.resolve("war3mapSkin.w3u"), modelOf("hfoo", "war3mapImported\\Mission.mdl"));
 		assertEquals("war3mapImported\\Mission.mdl", modelChange(read(folder), "hfoo"));
 	}
+
+	@Test
+	void tablesOfTheMapAreOverTheTablesOfItsCampaign(@TempDir final Path folder) throws IOException {
+		Files.write(folder.resolve("war3campaign.w3u"), modelOf("hfoo", "war3campImported\\Campaign.mdl"));
+		Files.write(folder.resolve("war3map.w3u"), modelOf("hfoo", "war3mapImported\\Mission.mdl"));
+		assertEquals("war3mapImported\\Mission.mdl", modelChange(read(folder), "hfoo"));
+	}
+
+	@Test
+	void campaignTableStaysWhereTheMapSaysNothing(@TempDir final Path folder) throws IOException {
+		Files.write(folder.resolve("war3campaign.w3u"), modelOf("hfoo", "war3campImported\\Campaign.mdl"));
+		Files.write(folder.resolve("war3map.w3u"), modelOf("hrif", "war3mapImported\\Mission.mdl"));
+		final MapObjectChangesets changesets = read(folder);
+		assertEquals("war3campImported\\Campaign.mdl", modelChange(changesets, "hfoo"));
+		assertEquals("war3mapImported\\Mission.mdl", modelChange(changesets, "hrif"));
+	}
+
+	/** A custom unit table with one entry on the given base unit and one model change. */
+	private static byte[] customOn(final String baseId, final String customId, final String model) {
+		final ByteBuffer buffer = ByteBuffer.allocate(128).order(ByteOrder.LITTLE_ENDIAN);
+		buffer.putInt(2).putInt(0).putInt(1);
+		buffer.put(baseId.getBytes(StandardCharsets.US_ASCII)).put(customId.getBytes(StandardCharsets.US_ASCII));
+		buffer.putInt(1);
+		buffer.put("umdl".getBytes(StandardCharsets.US_ASCII)).putInt(3);
+		buffer.put(model.getBytes(StandardCharsets.US_ASCII)).put((byte) 0);
+		buffer.putInt(0);
+		return java.util.Arrays.copyOf(buffer.array(), buffer.position());
+	}
+
+	@Test
+	void customObjectOfTheMapKeepsTheBaseObjectOfTheMap(@TempDir final Path folder) throws IOException {
+		Files.write(folder.resolve("war3campaign.w3u"), customOn("hfoo", "u000", "a.mdl"));
+		Files.write(folder.resolve("war3map.w3u"), customOn("hkni", "u000", "b.mdl"));
+		final MapObjectChangesets changesets = read(folder);
+		assertEquals("hkni", changesets.units.getCustom().get(War3ID.fromString("u000")).getOldId().toString());
+	}
 }

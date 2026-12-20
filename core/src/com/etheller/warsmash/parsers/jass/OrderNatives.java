@@ -794,6 +794,9 @@ final class OrderNatives extends CommonNatives {
 
 	private boolean issuePointOrder(final int orderingPlayerIndex, final CUnit whichUnit, final int orderId,
 			final float x, final float y, final boolean queue) {
+		if (whichUnit.isScriptPaused()) {
+			return false;
+		}
 		this.simulation.setScriptPointOrder(true);
 		try {
 			return issuePointOrderChecked(orderingPlayerIndex, whichUnit, abilityOrderId(whichUnit, orderId), x, y,
@@ -867,6 +870,9 @@ final class OrderNatives extends CommonNatives {
 
 	private boolean issueTargetOrder(final int orderingPlayerIndex, final CUnit whichUnit, final int scriptOrderId,
 			final CWidget whichTarget, final boolean queue) {
+		if (whichUnit.isScriptPaused()) {
+			return false;
+		}
 		try {
 			return issueTargetOrderAliased(orderingPlayerIndex, whichUnit, scriptOrderId, whichTarget, queue);
 		}

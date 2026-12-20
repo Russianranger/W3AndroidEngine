@@ -40,6 +40,7 @@ public class CPlayerEvent extends RemovableTriggerEvent {
 	}
 
 	public void fire(final CUnit hero, final TriggerExecutionScope scope) {
+		CommonTriggerExecutionScope.of(scope).defaultTriggeringPlayer(this.player);
 		this.globalScope.queueTrigger(this.filter, CommonTriggerExecutionScope.filterScope(scope, hero), this.trigger,
 				scope, scope);
 	}

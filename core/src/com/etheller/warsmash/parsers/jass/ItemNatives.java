@@ -260,11 +260,7 @@ final class ItemNatives extends CommonNatives {
 					if (whichItem == null) {
 						return new HandleJassValue(playerType, null);
 					}
-					final CUnit containedUnit = whichItem.getContainedUnit();
-					if (containedUnit != null) {
-						return new HandleJassValue(playerType,
-								this.simulation.getPlayer(containedUnit.getPlayerIndex()));
-					}
+					// Only SetItemPlayer gives an item an owner; carrying, giving, dropping and buying do not.
 					final int itemPlayerIndex = whichItem.getPlayerIndex();
 					return new HandleJassValue(playerType, this.simulation.getPlayer(
 							itemPlayerIndex < 0 ? this.simulation.getGameData().getMaxPlayers() - 1 : itemPlayerIndex));

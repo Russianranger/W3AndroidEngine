@@ -173,6 +173,7 @@ public class CUnitData {
 	private static final String DEFENSE_TYPE = "defType"; // replaced from 'udty'
 	private static final String DEFENSE_UPGRADE_BONUS = "defUp"; // replaced from 'udup'
 	private static final String MOVE_HEIGHT = "moveHeight"; // replaced from 'umvh'
+	private static final String MOVE_FLOOR = "moveFloor"; // replaced from 'umvf'
 	private static final String MOVE_TYPE = "movetp"; // replaced from 'umvt'
 	private static final String COLLISION_SIZE = "collision"; // replaced from 'ucol'
 	private static final String CLASSIFICATION = "type"; // replaced from 'utyp'
@@ -626,6 +627,7 @@ public class CUnitData {
 		final int defenseUpgradeBonus = unitType.getFieldAsInteger(DEFENSE_UPGRADE_BONUS, 0);
 
 		final float moveHeight = unitType.getFieldAsFloat(MOVE_HEIGHT, 0);
+		final float moveFloor = unitType.getFieldAsFloat(MOVE_FLOOR, 0);
 		final String movetp = unitType.getFieldAsString(MOVE_TYPE, 0);
 		final float collisionSize = unitType.getFieldAsFloat(COLLISION_SIZE, 0);
 		final float propWindow = unitType.getFieldAsFloat(PROPULSION_WINDOW, 0);
@@ -805,6 +807,7 @@ public class CUnitData {
 				sightRadiusNight, extendedLineOfSight, goldBountyAwardedBase, goldBountyAwardedDice,
 				goldBountyAwardedSides, lumberBountyAwardedBase, lumberBountyAwardedDice, lumberBountyAwardedSides,
 				neutralBuildingShowMinimapIcon, tilesets, special);
+		unitTypeInstance.setMoveFloor(moveFloor);
 		unitTypeInstance.setCanSleep(unitType.getFieldAsBoolean(CAN_SLEEP, 0));
 		unitTypeInstance.setHideOnMinimap(unitType.getFieldAsBoolean(HIDE_ON_MINIMAP, 0));
 		unitTypeInstance.setHideHeroBar(unitType.getFieldAsBoolean(HIDE_HERO_BAR, 0));

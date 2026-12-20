@@ -125,4 +125,49 @@ class ModelReloadTest {
 		assertFalse(halfBuilt.ok);
 		assertFalse(halfBuilt.loadsAgainAfterFailure(), "what failed inside the build fails again");
 	}
+
+	@Test
+	void aModelNeverBuiltIsReadAgainOnlyForWantOfMemoryAndAFewTimes() {
+		assertTrue(Model.retriesAfterFailure(false, false, true, 0, true), "out of memory is tried again");
+		assertFalse(Model.retriesAfterFailure(false, false, false, 0, true), "a bad file (parse error) is final");
+		assertFalse(Model.retriesAfterFailure(false, false, true, Model.MAX_FIRST_RELOADS, true), "the tries end");
+		assertTrue(Model.retriesAfterFailure(false, false, true, Model.MAX_FIRST_RELOADS - 1, true));
+		assertFalse(Model.retriesAfterFailure(false, false, true, 0, false), "a half built model is not read again");
+		assertFalse(Model.retriesAfterFailure(true, false, true, 0, true));
+		assertTrue(Model.retriesAfterFailure(false, true, false, 100, true), "a model read before is always tried again");
+	}
+
+	@Test
+	void theCauseOfAFailureDecidesWhetherItIsTriedAgain() {
+		final FileModel memory = new FileModel(FILE);
+		memory.noteReadFailure(new OutOfMemoryError());
+		assertTrue(memory.readFailedForResources);
+		final FileModel storage = new FileModel(FILE);
+		storage.noteReadFailure(new Model.StorageReadFailure(new java.io.IOException("read")));
+		assertTrue(storage.readFailedForResources);
+		for (final Throwable cause : new Throwable[] { new java.io.EOFException(), new java.io.IOException("bad"),
+				new StackOverflowError(), new IllegalStateException() }) {
+			final FileModel bad = new FileModel(FILE);
+			bad.noteReadFailure(cause);
+			assertFalse(bad.readFailedForResources, cause.toString());
+		}
+	}
+
+	@Test
+	void aModelThatKeepsFailingForWantOfMemoryEndsAsFailed() {
+		final FileModel model = new FileModel(FILE);
+		model.setPending(true);
+		int tries = 0;
+		while (true) {
+			model.loadData(null, null);
+			model.noteReadFailure(new OutOfMemoryError());
+			if (!model.loadsAgainAfterFailure()) {
+				break;
+			}
+			model.waitToLoadAgain(0);
+			tries++;
+			assertTrue(tries <= Model.MAX_FIRST_RELOADS);
+		}
+		assertEquals(Model.MAX_FIRST_RELOADS, tries);
+	}
 }

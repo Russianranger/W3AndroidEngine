@@ -58,6 +58,8 @@ public class RenderUnitTypeData extends RenderWidgetTypeData<RenderUnitType> {
 
 	/** Set (-D or an automated run's extra) to keep every model, as before models were let go. */
 	public static final String KEEP_MODELS_PROPERTY = "warsmash.keepmodels";
+	/** Test hook: the memory counts as short all the time, so that idle models are let go and read again. */
+	private static final boolean FORCE_TIGHT = Boolean.getBoolean("warsmash.test.tightmemory");
 	/** How many types with an idle model keep it, and for how long a model must have been idle to be let go. */
 	private static final int KEEP_IDLE_TYPES = 24;
 	private static final long MIN_IDLE_NANOS = 45_000_000_000L;
@@ -160,6 +162,9 @@ public class RenderUnitTypeData extends RenderWidgetTypeData<RenderUnitType> {
 	}
 
 	private static boolean isMemoryTight() {
+		if (FORCE_TIGHT) {
+			return true;
+		}
 		final Runtime runtime = Runtime.getRuntime();
 		return (runtime.totalMemory() - runtime.freeMemory()) > (runtime.maxMemory() * TIGHT_HEAP_SHARE);
 	}

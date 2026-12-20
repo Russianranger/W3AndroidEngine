@@ -21,11 +21,12 @@ import com.etheller.interpreter.ast.definition.JassModuleDefinitionBlock;
 import com.etheller.interpreter.ast.execution.CapturingThreadPool;
 import com.etheller.interpreter.ast.execution.JassStackFrame;
 import com.etheller.interpreter.ast.execution.JassThread;
+import com.etheller.interpreter.ast.execution.ThreadStopLog;
 import com.etheller.interpreter.ast.execution.instruction.BeginFunctionInstruction;
 import com.etheller.interpreter.ast.execution.instruction.BranchInstruction;
 import com.etheller.interpreter.ast.execution.instruction.InstructionAppendingJassStatementVisitor;
+import com.etheller.interpreter.ast.execution.instruction.InstructionPool;
 import com.etheller.interpreter.ast.execution.instruction.JassInstruction;
-import com.etheller.interpreter.ast.execution.instruction.PushLiteralInstruction;
 import com.etheller.interpreter.ast.execution.instruction.ReturnInstruction;
 import com.etheller.interpreter.ast.expression.LiteralJassExpression;
 import com.etheller.interpreter.ast.function.JassParameter;
@@ -68,7 +69,10 @@ public final class GlobalScope {
 	public static final String KEYWORD_SCOPE_PRIVATE = "SCOPE_PRIVATE";
 	public static final String KEYNAME_THIS = "{this}";
 	private final List<GlobalScopeAssignable> indexedGlobals = new ArrayList<GlobalScopeAssignable>();
-	private final List<JassInstruction> instructions = new ArrayList<JassInstruction>();
+	private final ArrayList<JassInstruction> instructions = new ArrayList<>();
+	/** Only while scripts are compiled: a running game does not need to find an instruction by what is in it. */
+	private InstructionPool instructionPool;
+	private boolean instructionsTrimmed;
 	private final Map<String, Integer> globals = new HashMap<>();
 	private final Map<String, GlobalScopeAssignable> fastGlobals = new HashMap<>();
 	private final Map<Object, TriggerBooleanExpression> functionBoolExprs = new HashMap<>();
@@ -84,6 +88,7 @@ public final class GlobalScope {
 	private final List<JassThread> threads = new ArrayList<>();
 	private final List<JassThread> newThreads = new ArrayList<>();
 	private JassThread currentThread;
+	private final ThreadStopLog threadStopLog = new ThreadStopLog();
 	private boolean yieldedCurrentThread = false;
 	private int lastGlobalsBlockEndInstructionPtr = -1;
 
@@ -305,6 +310,10 @@ public final class GlobalScope {
 		return globalId;
 	}
 
+	public ThreadStopLog getThreadStopLog() {
+		return this.threadStopLog;
+	}
+
 	/** The name a global was declared with, or null; only for reports, it searches every global. */
 	public String getGlobalName(final int globalId) {
 		for (final Map.Entry<String, Integer> entry : this.globals.entrySet()) {
@@ -334,14 +343,14 @@ public final class GlobalScope {
 		final BeginFunctionInstruction begin = new BeginFunctionInstruction(lineNo, sourceFile, name);
 		this.instructions.add(begin);
 		final InstructionAppendingJassStatementVisitor visitor = new InstructionAppendingJassStatementVisitor(
-				this.instructions, scope, function.getParameters());
+				this.instructions, instructionPool(), scope, function.getParameters());
 		for (final JassStatement statement : visitor.cleanStatements(statements)) {
 			statement.accept(visitor);
 		}
 		begin.setOpCost(visitor.getLocalsOpCost());
 		begin.setFrameSlots(visitor.getFrameSlots());
-		this.instructions.add(new PushLiteralInstruction(JassType.NOTHING.getNullValue()));
-		this.instructions.add(new ReturnInstruction());
+		this.instructions.add(instructionPool().literal(JassType.NOTHING.getNullValue()));
+		this.instructions.add(ReturnInstruction.INSTANCE);
 
 		return instructionPtr;
 	}
@@ -353,13 +362,36 @@ public final class GlobalScope {
 		writeFunctionInstructions(lineNo, sourceFile, name, function, scope);
 	}
 
+	/** Makes a function known whose instructions come with {@link #setCompiled}. */
+	public void declareFunction(final String name, final UserJassFunction function) {
+		this.functionNameToDefinition.put(name, function);
+	}
+
+	/** Gives a program that has none yet its instructions and where its functions start in them. */
+	public void setCompiled(final List<JassInstruction> compiled, final int count,
+			final Map<String, Integer> functionInstructionPtrs) {
+		if (!this.instructions.isEmpty()) {
+			throw new IllegalStateException("The program has instructions already");
+		}
+		this.instructions.ensureCapacity(count);
+		for (int i = 0; i < count; i++) {
+			this.instructions.add(compiled.get(i));
+		}
+		this.functionNameToInstructionPtr.putAll(functionInstructionPtrs);
+	}
+
+	/** Where the functions start, the initializer of the globals too until {@link #resetGlobalInitialization}. */
+	public Map<String, Integer> getFunctionInstructionPtrs() {
+		return Collections.unmodifiableMap(this.functionNameToInstructionPtr);
+	}
+
 	private void writeFunctionInstructions(final int lineNo, final String sourceFile, final String name,
 			final UserJassFunction function, final Scope scope) {
 		final List<JassStatement> statements = function.getStatements();
 		final BeginFunctionInstruction begin = new BeginFunctionInstruction(lineNo, sourceFile, name);
 		this.instructions.add(begin);
 		final InstructionAppendingJassStatementVisitor visitor = new InstructionAppendingJassStatementVisitor(
-				this.instructions, scope, function.getParameters());
+				this.instructions, instructionPool(), scope, function.getParameters());
 		visitor.setReturnType(function.getReturnType());
 		visitor.addParameterConversions(function.getParameters());
 		for (final JassStatement statement : visitor.cleanStatements(statements)) {
@@ -367,8 +399,8 @@ public final class GlobalScope {
 		}
 		begin.setOpCost(visitor.getLocalsOpCost());
 		begin.setFrameSlots(visitor.getFrameSlots());
-		this.instructions.add(new PushLiteralInstruction(JassType.NOTHING.getNullValue()));
-		this.instructions.add(new ReturnInstruction());
+		this.instructions.add(instructionPool().literal(JassType.NOTHING.getNullValue()));
+		this.instructions.add(ReturnInstruction.INSTANCE);
 		function.releaseStatements();
 	}
 
@@ -376,13 +408,13 @@ public final class GlobalScope {
 			final Scope scope) {
 		innerBeginDefiningGlobals(lineNo, sourceFile);
 		final InstructionAppendingJassStatementVisitor visitor = new InstructionAppendingJassStatementVisitor(
-				this.instructions, scope, Collections.emptyList());
+				this.instructions, instructionPool(), scope, Collections.emptyList());
 		for (final JassStatement statement : globalStatements) {
 			statement.accept(visitor);
 		}
 		endDefiningGlobals();
-		this.instructions.add(new PushLiteralInstruction(JassType.NOTHING.getNullValue()));
-		this.instructions.add(new ReturnInstruction());
+		this.instructions.add(instructionPool().literal(JassType.NOTHING.getNullValue()));
+		this.instructions.add(ReturnInstruction.INSTANCE);
 	}
 
 	public void defineStruct(final EnumSet<JassQualifier> qualifiers, final String structName,
@@ -464,6 +496,23 @@ public final class GlobalScope {
 
 	public void defineModule(final String name, final JassModuleDefinitionBlock moduleDefinitionBlock) {
 		this.modules.put(name, moduleDefinitionBlock);
+	}
+
+	private InstructionPool instructionPool() {
+		if (this.instructionPool == null) {
+			this.instructionPool = new InstructionPool();
+		}
+		return this.instructionPool;
+	}
+
+	/** The scripts read so far are compiled; what only compiling them needed is let go. */
+	public void endDefining() {
+		this.instructionPool = null;
+		if (!this.instructionsTrimmed) {
+			// Once, for the map's scripts: a small file loaded during the game must not copy the whole list twice.
+			this.instructionsTrimmed = true;
+			this.instructions.trimToSize();
+		}
 	}
 
 	public void endDefiningGlobals() {

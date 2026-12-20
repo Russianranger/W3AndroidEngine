@@ -21,7 +21,10 @@ import java.util.WeakHashMap;
 import com.etheller.interpreter.ast.execution.JassStackFrame;
 import com.etheller.interpreter.ast.execution.JassThread;
 import com.etheller.interpreter.ast.execution.instruction.BeginFunctionInstruction;
+import com.etheller.interpreter.ast.execution.instruction.BranchInstruction;
 import com.etheller.interpreter.ast.execution.instruction.JassInstruction;
+import com.etheller.interpreter.ast.execution.instruction.JumpInstruction;
+import com.etheller.interpreter.ast.execution.instruction.NewStackFrameInstruction;
 import com.etheller.interpreter.ast.scope.GlobalScope;
 import com.etheller.interpreter.ast.value.BooleanJassValue;
 import com.etheller.interpreter.ast.value.CodeJassValue;
@@ -167,29 +170,46 @@ final class SavedScriptPositions {
 				this.hashes.put(segment, remembered[1]);
 				return remembered[1];
 			}
+			// One instruction at a time: the text of a large map's longest function takes tens of megabytes.
 			final StringBuilder text = new StringBuilder();
 			final int end = this.starts[segment] + length(segment);
-			for (int i = this.starts[segment]; i < end; i++) {
-				describe(text, segment, this.instructions.get(i));
-			}
 			long hash = 0xcbf29ce484222325L;
-			for (int i = 0; i < text.length(); i++) {
-				hash ^= text.charAt(i);
-				hash *= 0x100000001b3L;
+			for (int i = this.starts[segment]; i < end; i++) {
+				text.setLength(0);
+				describe(text, segment, i, this.instructions.get(i));
+				for (int at = 0; at < text.length(); at++) {
+					hash ^= text.charAt(at);
+					hash *= 0x100000001b3L;
+				}
 			}
 			this.hashes.put(segment, hash);
 			FUNCTION_HASHES.put(first, new long[] { length(segment), hash });
 			return hash;
 		}
 
-		private void describe(final StringBuilder out, final int segment, final JassInstruction instruction) {
+		/**
+		 * The text is the one of the first saves with functions, when every jump had its target and every new frame its
+		 * return address: saves keep only its hash, so it must not change with how the instructions hold them.
+		 */
+		private void describe(final StringBuilder out, final int segment, final int index,
+				final JassInstruction instruction) {
 			if (instruction == null) {
 				out.append("null;");
 				return;
 			}
-			out.append(instruction.getClass().getName());
+			out.append((instruction instanceof JumpInstruction ? BranchInstruction.class : instruction.getClass()).getName());
 			for (final Field field : hashedFields(instruction.getClass())) {
 				final String name = field.getName();
+				if (JUMP_DISTANCE.equals(name)) {
+					try {
+						out.append("|newInstructionPointer=");
+						appendPointer(out, segment, JumpInstruction.target(index, field.getInt(instruction)));
+					}
+					catch (final IllegalAccessException exc) {
+						throw new IllegalStateException(exc);
+					}
+					continue;
+				}
 				out.append('|').append(name).append('=');
 				try {
 					if (field.getType() == int.class) {
@@ -214,6 +234,10 @@ final class SavedScriptPositions {
 				catch (final IllegalAccessException exc) {
 					throw new IllegalStateException(exc);
 				}
+			}
+			if (instruction instanceof NewStackFrameInstruction) {
+				out.append("|returnAddressInstructionPtr=");
+				appendPointer(out, segment, index + 2);
 			}
 			out.append(';');
 		}
@@ -299,6 +323,7 @@ final class SavedScriptPositions {
 		}
 	}
 
+	private static final String JUMP_DISTANCE = "jumpDistance";
 	private static final Map<Class<?>, List<Field>> HASHED_FIELDS = new HashMap<>();
 
 	private static synchronized List<Field> hashedFields(final Class<?> type) {

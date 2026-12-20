@@ -32,7 +32,11 @@ public final class LanLaunch {
 		final LanGameStart start = new LanGameStart(client, client.setup(), map.getAbsolutePath());
 		// Out of step with the others: this machine's game is dropped and played again from the first turn.
 		start.setRestarter(() -> {
-			if (!menu.restartRunningGame(() -> start(menu, request))) {
+			if (!menu.restartRunningGame(() -> {
+				if (!start(menu, request)) {
+					menu.showMapLoadError();
+				}
+			})) {
 				LauncherLog.w("No game to start over");
 			}
 		});

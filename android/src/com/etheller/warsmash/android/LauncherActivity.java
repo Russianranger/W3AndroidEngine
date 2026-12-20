@@ -562,9 +562,20 @@ public class LauncherActivity extends AndroidApplication {
 					this.loadPage.loadFailureText(result.loadFailure));
 		}
 		else if ((result != null) && result.failed()) {
-			this.dialogs.showMessage(getString(R.string.game_not_started),
-					result.issue != MapIssue.NONE ? this.customPage.issueText(result.issue, false)
-							: result.failureText());
+			if ((result.issue != MapIssue.NONE) && (result.issue != MapIssue.MISSING)) {
+				this.dialogs.showMessage(getString(R.string.game_not_started),
+						this.customPage.issueText(result.issue, false));
+			}
+			else {
+				// Said in plain words with what to do, the technical line below it, and the bug report offered.
+				final String plain = getString(result.dataFilesProblem() ? R.string.game_not_started_data
+						: R.string.game_not_started_plain);
+				this.dialogs.showQuestion(getString(R.string.game_not_started), plain + "\n\n" + result.failureText(),
+						new CharSequence[] { this.dialogs.glueLabel("OK", getString(R.string.game_ok)),
+							getString(R.string.options_report) },
+						new Runnable[] { null, () -> this.optionsPage.showOptions(OptionsPage.TAB_DEV) }, null, 9,
+						true);
+			}
 		}
 	}
 

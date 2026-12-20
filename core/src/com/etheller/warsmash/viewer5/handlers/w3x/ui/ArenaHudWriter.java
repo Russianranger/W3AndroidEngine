@@ -128,6 +128,7 @@ final class ArenaHudWriter implements ArenaHudModel.Source {
 					timers == null ? new ArrayList<>() : timers);
 		}
 		this.roster.update(this.rosterSource, TimeUtils.millis());
+		this.roster.refreshScriptTimes(this.rosterSource);
 		this.roster.writeTo(model.roster);
 		final ArenaMinions minions = this.minions;
 		final Supplier<CUnit> heroSource = this.heroSource;

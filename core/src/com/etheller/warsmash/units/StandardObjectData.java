@@ -181,7 +181,7 @@ public class StandardObjectData {
 						profile.put(id, into);
 					}
 					for (final String field : from.keySet()) {
-						if (!into.hasField(field)) {
+						if (!into.hasField(field) && !into.isBlankField(field)) {
 							into.setField(field, from.getFieldAsList(field));
 						}
 					}

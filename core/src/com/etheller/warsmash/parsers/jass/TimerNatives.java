@@ -12,6 +12,7 @@ import com.etheller.interpreter.ast.value.visitor.ObjectJassValueVisitor;
 import com.etheller.interpreter.ast.value.visitor.RealJassValueVisitor;
 import com.etheller.warsmash.parsers.jass.Jass2.CommonEnvironment;
 import com.etheller.warsmash.parsers.jass.scope.CommonTriggerExecutionScope;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.HeroRevivalWatch;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimer;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerJass;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.timers.CTimerJassBase;
@@ -61,6 +62,8 @@ final class TimerNatives extends CommonNatives {
 						timer.setRepeats(periodic);
 						timer.setHandlerFunc(handlerFunc);
 						timer.start(this.simulation);
+						this.simulation.getRevivalWatch().timerStarted(timer, periodic,
+								this.simulation.getGameTurnTick(), timer.getScheduleTime(), timer.getTimeoutTime());
 					}
 					return null;
 				});
@@ -70,6 +73,7 @@ final class TimerNatives extends CommonNatives {
 					if (timer == null) {
 						return RealJassValue.ZERO;
 					}
+					this.simulation.getRevivalWatch().timerSeen(timer);
 					return RealJassValue.of(timer.getElapsed(this.simulation));
 				});
 		jassProgramVisitor.getJassNativeManager().createNative("TimerGetRemaining",
@@ -78,7 +82,9 @@ final class TimerNatives extends CommonNatives {
 					if (timer == null) {
 						return RealJassValue.ZERO;
 					}
-					return RealJassValue.of(timer.getRemaining(this.simulation));
+					final float remaining = timer.getRemaining(this.simulation);
+					this.simulation.getRevivalWatch().timerRead(timer, remaining, CTimer.currentTime(this.simulation));
+					return RealJassValue.of(remaining);
 				});
 		jassProgramVisitor.getJassNativeManager().createNative("TimerGetTimeout",
 				(arguments, globalScope, triggerScope) -> {
@@ -86,6 +92,7 @@ final class TimerNatives extends CommonNatives {
 					if (timer == null) {
 						return RealJassValue.ZERO;
 					}
+					this.simulation.getRevivalWatch().timerSeen(timer);
 					return RealJassValue.of(timer.getTimeoutTime());
 				});
 		jassProgramVisitor.getJassNativeManager().createNative("PauseTimer",

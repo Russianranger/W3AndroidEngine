@@ -108,6 +108,27 @@ class ArenaHudModelTest {
 	}
 
 	@Test
+	void minionButtonsShowForTheHeroAndItsMinionsOnly() {
+		final ArenaHudModel model = new ArenaHudModel();
+		model.schemeHero = 5;
+		model.typeGroupCount = 2;
+		model.typeGroupCountOf[0] = 1;
+		model.typeGroupUnits[0][0] = 21;
+		model.typeGroupCountOf[1] = 2;
+		model.typeGroupUnits[1][0] = 31;
+		model.typeGroupUnits[1][1] = 32;
+		assertTrue(model.showsMinionButtons(), "nothing selected");
+		model.unit = 5;
+		assertTrue(model.showsMinionButtons(), "the hero");
+		model.unit = 32;
+		assertTrue(model.showsMinionButtons(), "a minion of the second group");
+		model.unit = 40;
+		assertFalse(model.showsMinionButtons(), "a courier");
+		model.typeGroupUnits[0][1] = 40;
+		assertFalse(model.showsMinionButtons(), "a place past the group's count");
+	}
+
+	@Test
 	void anUnlearnedSkillHasNoFollowers() {
 		final ArenaHudModel model = new ArenaHudModel();
 		model.skillCount = 1;

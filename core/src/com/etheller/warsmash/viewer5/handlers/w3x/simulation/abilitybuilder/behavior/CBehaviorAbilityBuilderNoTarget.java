@@ -37,6 +37,7 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 	private boolean doneCastTime = false;
 	private boolean doneEffect = false;
 	private boolean channeling = false;
+	private boolean channeled;
 
 	private CUnit unit;
 	private int issuingPlayerIndex;
@@ -76,6 +77,11 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 	}
 
 	@Override
+	public boolean leavesAnimation() {
+		return this.doneEffect && !this.channeled;
+	}
+
+	@Override
 	public boolean isInBackswing() {
 		return this.doneEffect && !this.channeling;
 	}
@@ -104,6 +110,7 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 	public ABBehavior reset(final boolean autoOrder) {
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
 				: CTimer.wholeSteps(this.ability.getCastTime());
@@ -126,6 +133,7 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 	public ABBehavior reset(int issuingPlayerIndex, int orderId, final boolean autoOrder) {
 		this.doneCastTime = false;
 		this.doneEffect = false;
+		this.channeled = false;
 		this.castStartTick = 0;
 		this.castTimeEndTick = this.ability.ignoreCastTime() ? 0
 				: CTimer.wholeSteps(this.ability.getCastTime());
@@ -155,7 +163,7 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 
 			if (!instant && this.castTimeEndTick > 0) {
 				this.unit.getUnitAnimationListener().playAnimation(false, PrimaryTag.STAND,
-						EnumSet.of(SecondaryTag.CHANNEL), 1.0f, true);
+						SequenceUtils.EMPTY, 1.0f, true);
 			}
 		}
 
@@ -317,6 +325,7 @@ public class CBehaviorAbilityBuilderNoTarget implements ABBehavior {
 			game.createTemporarySpellEffectOnUnit(this.unit, this.ability.getAlias(), CEffectType.EFFECT);
 			this.unit.fireSpellEvents(game, JassGameEventsWar3.EVENT_UNIT_SPELL_EFFECT, this.ability, null);
 		}
+		this.channeled |= this.channeling;
 		this.channeling = this.channeling && this.doChannelTick(game, this.unit);
 		if (wasEffectDone && wasChanneling && !this.channeling) {
 			endChannel(game, false);

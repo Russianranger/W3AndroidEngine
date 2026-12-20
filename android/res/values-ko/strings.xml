@@ -445,6 +445,8 @@
     <string name="game_closed_line">다시 시작하세요. 마지막 자동 저장은 저장된 게임 불러오기에 있습니다.</string>
     <string name="game_closed_plain">다시 시작하세요.</string>
     <string name="game_not_started">게임을 시작하지 못했습니다.</string>
+    <string name="game_not_started_data">옵션에 설정된 위치에서 게임 파일을 찾을 수 없습니다. 게임 폴더를 다시 선택하세요: 옵션, Dev, 게임 데이터, 변경.</string>
+    <string name="game_not_started_plain">옵션(Dev, 게임 데이터)에서 게임 폴더를 확인한 뒤 다시 시도하세요. 계속 실패하면 아래 버튼으로 버그 보고서를 만드세요.</string>
     <string name="game_map_unreadable">지도를 읽을 수 없습니다.</string>
     <string name="map_issue_lua">이 지도는 Lua 스크립트를 사용하는데, 이 시스템에서는 Lua 라이브러리를 사용할 수 없습니다.</string>
     <string name="map_issue_no_script">이 지도에는 스크립트가 없어 플레이할 수 없습니다.</string>
@@ -761,6 +763,7 @@
     <string name="lan_launch_failed">게임을 시작하지 못했습니다.</string>
     <string name="lan_slot_open">열림</string>
     <string name="lan_slot_closed">닫힘</string>
+    <string name="lan_slot_take">이 슬롯 차지하기</string>
     <string name="build_debug">디버그 빌드</string>
     <string name="build_not_official">공식 릴리스가 아님</string>
     <string name="build_not_official_notice">공식 릴리스가 아닙니다 – %1$s에서 받으세요</string>
@@ -983,7 +986,7 @@
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">영웅은 공격하라고 지시한 적에게 돌아갑니다. 사거리는 공격 버튼이 적을 찾는 거리입니다. 스킬에서 끌면 휠로 조준합니다</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">스킬 휠</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>

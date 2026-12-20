@@ -10,6 +10,9 @@ public abstract class CTimerJassBase extends CTimer {
 
 	public abstract void setHandlerFunc(final CodeJassValue handlerFunc);
 
+	/** What names the function the timer runs when it expires, null for none. */
+	public abstract Object getHandlerKey();
+
 	@Override
 	protected boolean isExactTiming() {
 		return true;

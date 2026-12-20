@@ -212,6 +212,15 @@ public final class LaunchRequest {
 
 	/** Starts the game on the built menu; false when the engine cannot start it. */
 	public boolean start(final MenuUI menu) {
+		menu.clearStartFailure();
+		final boolean started = startGame(menu);
+		if (!started && !menu.hasStartFailure()) {
+			menu.noteStartMissing(this.mapFile);
+		}
+		return started;
+	}
+
+	private boolean startGame(final MenuUI menu) {
 		try {
 			menu.useProfile(this.profile);
 			if (this.lan) {
@@ -238,6 +247,7 @@ public final class LaunchRequest {
 		}
 		catch (final RuntimeException e) {
 			LauncherLog.e("Unable to start the game", e);
+			menu.noteStartFailure(e);
 		}
 		return false;
 	}

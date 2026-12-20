@@ -1258,6 +1258,13 @@ final class MeleeUIInput {
 		return chosen == -1 ? null : units.get(chosen);
 	}
 
+	/** The picked command is given to a point of the ground, as a click on the ground there gives it. */
+	void useActiveCommandOnGround(final boolean shiftDown, final float x, final float y) {
+		this.ui.commands.activeCommandUnitTargetFilter.reset();
+		MeleeUI.clickLocationTemp.set(x, y, this.ui.war3MapViewer.terrain.getGroundHeight(x, y));
+		issueActiveCommandAtClickLocation(shiftDown);
+	}
+
 	/** Gives the picked command its point order at clickLocationTemp, the world click or the minimap click alike. */
 	private void issueActiveCommandAtClickLocation(final boolean shiftDown) {
 		clickLocationTemp2.set(MeleeUI.clickLocationTemp.x, MeleeUI.clickLocationTemp.y);

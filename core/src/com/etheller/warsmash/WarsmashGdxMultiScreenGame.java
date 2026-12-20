@@ -76,6 +76,17 @@ public class WarsmashGdxMultiScreenGame extends Game implements CanvasProvider {
 		}
 	}
 
+	/**
+	 * A map screen that is disposed is not kept as the one left: the next game of the same activity starts loading
+	 * before the next frame would drop it, and its script program and models held the old game on the heap beside the
+	 * new one.
+	 */
+	public void mapScreenDisposed(final WarsmashGdxMapScreen disposed) {
+		if (this.leftMapScreen == disposed) {
+			this.leftMapScreen = null;
+		}
+	}
+
 	@Override
 	public void render() {
 		TouchInputRouter.drainInstalled();

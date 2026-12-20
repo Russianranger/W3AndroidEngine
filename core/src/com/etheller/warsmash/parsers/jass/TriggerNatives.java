@@ -586,8 +586,14 @@ final class TriggerNatives extends CommonNatives {
 				});
 		jassProgramVisitor.getJassNativeManager().createNative("GetTriggerPlayer",
 				(arguments, globalScope, triggerScope) -> {
-					return new HandleJassValue(playerType,
-							CommonTriggerExecutionScope.of(triggerScope).getTriggeringPlayer());
+					final CommonTriggerExecutionScope scope = CommonTriggerExecutionScope.of(triggerScope);
+					CPlayerJass player = scope.getTriggeringPlayer();
+					if ((player == null) && (scope.getTriggeringUnit() != null) && (scope.getTriggerEventId() != null)
+							&& scope.getTriggerEventId().name().startsWith("EVENT_UNIT_")) {
+						// Measured on 1.29: in the events of one unit it is the owner of the unit.
+						player = this.simulation.getPlayer(scope.getTriggeringUnit().getPlayerIndex());
+					}
+					return new HandleJassValue(playerType, player);
 				});
 		jassProgramVisitor.getJassNativeManager().createNative("GetTriggerDestructable",
 				(arguments, globalScope, triggerScope) -> {

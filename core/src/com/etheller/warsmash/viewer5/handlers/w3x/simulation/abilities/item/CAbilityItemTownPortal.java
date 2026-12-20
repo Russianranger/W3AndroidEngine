@@ -27,11 +27,11 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.CommandStringE
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.util.SimulationRenderComponentModel;
 
 /**
- * Town Portal: the user and up to Data A of its own units within the area go to the targeted own town hall, or to
- * the target point when an own town hall is within the area of it, once the casting time has passed; with clustering
- * (Data B) the units land around the user. Measured on 1.29: the casting time counts from the start of the cast, the
- * scroll is used up only when the teleport happens, a unit target must be a town hall, and a point target is the
- * landing spot itself.
+ * Town Portal: the user and up to Data A of its own units within the area go to the targeted town hall of its own
+ * player or of an ally, or to the target point when such a town hall is within the area of it, once the casting time
+ * has passed; with clustering (Data B) the units land around the user. Measured on 1.29: the casting time counts
+ * from the start of the cast, the scroll is used up only when the teleport happens, a unit target must be a town
+ * hall of the user or of an allied player (not a neutral one), and a point target is the landing spot itself.
  */
 public class CAbilityItemTownPortal extends CAbilityUnitOrPointTargetSpellBase implements ItemChargeSpentOnEffect {
 	private int numberOfUnits;
@@ -48,6 +48,12 @@ public class CAbilityItemTownPortal extends CAbilityUnitOrPointTargetSpellBase i
 
 	public CAbilityItemTownPortal(final int handleId, final War3ID alias) {
 		super(handleId, alias);
+	}
+
+	/** The field is the delay before the units move, see doEffect. */
+	@Override
+	public boolean isCastingTimeBeforeCast() {
+		return false;
 	}
 
 	@Override
@@ -72,8 +78,11 @@ public class CAbilityItemTownPortal extends CAbilityUnitOrPointTargetSpellBase i
 		this.areaOfEffect = worldEditorAbility.getFieldAsFloat(AbilityFields.AREA_OF_EFFECT + level, 0);
 	}
 
-	private static boolean isOwnTownHall(final CUnit caster, final CUnit unit) {
-		return (unit.getPlayerIndex() == caster.getPlayerIndex()) && !unit.isDead() && !unit.isRemovalPending()
+	private static boolean isFriendlyTownHall(final CSimulation game, final CUnit caster, final CUnit unit) {
+		return ((unit.getPlayerIndex() == caster.getPlayerIndex())
+				|| (!game.isNeutralPlayer(unit.getPlayerIndex())
+						&& unit.isUnitAlly(game.getPlayer(caster.getPlayerIndex())))) && !unit.isDead()
+				&& !unit.isRemovalPending()
 				&& unit.getClassifications().contains(CUnitClassification.TOWNHALL)
 				&& !unit.isConstructingOrUpgrading();
 	}
@@ -82,7 +91,7 @@ public class CAbilityItemTownPortal extends CAbilityUnitOrPointTargetSpellBase i
 	protected void innerCheckCanTarget(final CSimulation game, final CUnit unit, final int orderId,
 			final CWidget target, final AbilityTargetCheckReceiver<CWidget> receiver) {
 		final CUnit targetUnit = target.visit(AbilityTargetVisitor.UNIT);
-		if ((targetUnit == null) || !isOwnTownHall(unit, targetUnit)) {
+		if ((targetUnit == null) || !isFriendlyTownHall(game, unit, targetUnit)) {
 			receiver.targetCheckFailed(CommandStringErrorKeys.MUST_TARGET_FRIENDLY_TOWN_HALL);
 			return;
 		}
@@ -105,7 +114,7 @@ public class CAbilityItemTownPortal extends CAbilityUnitOrPointTargetSpellBase i
 		double bestDistance = Double.MAX_VALUE;
 		// A town hall a script made in the same step is already a destination.
 		for (final CUnit unit : simulation.viewUnitsIncludingNew()) {
-			if (isOwnTownHall(caster, unit)) {
+			if (isFriendlyTownHall(simulation, caster, unit)) {
 				final double distance = unit.distanceSquaredNoCollision(x, y);
 				if (distance < bestDistance) {
 					bestDistance = distance;

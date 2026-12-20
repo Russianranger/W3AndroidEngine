@@ -3,7 +3,10 @@ package com.etheller.interpreter.ast.statement;
 import java.util.EnumSet;
 
 import com.etheller.interpreter.ast.qualifier.JassQualifier;
+import com.etheller.interpreter.ast.scope.Scope;
 import com.etheller.interpreter.ast.type.JassTypeToken;
+import com.etheller.interpreter.ast.value.JassType;
+import com.etheller.interpreter.ast.value.visitor.ArrayPrimitiveTypeVisitor;
 
 public class JassGlobalStatement implements JassStatement {
 	private final String identifier;
@@ -15,6 +18,18 @@ public class JassGlobalStatement implements JassStatement {
 		this.qualifiers = qualifiers;
 		this.identifier = identifier;
 		this.type = type;
+	}
+
+	/** Makes the global in the scope, with no value set yet. */
+	public void declare(final Scope scope) {
+		final JassType resolvedType = this.type.resolve(scope);
+		if (resolvedType.visit(ArrayPrimitiveTypeVisitor.getInstance()) != null) {
+			scope.createGlobalArray(this.qualifiers, this.identifier, resolvedType);
+		}
+		else {
+			scope.createGlobal(this.qualifiers, this.identifier, resolvedType);
+			scope.getAssignableGlobalById(scope.getGlobalId(this.identifier)).markUninitialized();
+		}
 	}
 
 	@Override

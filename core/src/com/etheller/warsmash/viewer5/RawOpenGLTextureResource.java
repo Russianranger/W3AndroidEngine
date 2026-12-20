@@ -91,9 +91,37 @@ public abstract class RawOpenGLTextureResource extends Texture {
 			reloadFailed();
 			return;
 		}
+		if (ranOutOfMemory(e) && !this.disposed && !isShadowTexture()) {
+			Log.error("Texture is read again later: " + this.fetchUrl, e);
+			standInUntilReadAgain();
+			return;
+		}
 		recordDecodeFailure(this.fetchUrl, e);
 		Log.error("Texture could not be decoded: " + this.fetchUrl, e);
 		showFallback();
+	}
+
+	/** Whether the memory gave out, which says nothing against the file. */
+	static boolean ranOutOfMemory(final Throwable e) {
+		for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+			if (cause instanceof OutOfMemoryError) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Nothing was decoded for want of memory: one neutral pixel is drawn until the texture is read again. */
+	private void standInUntilReadAgain() {
+		update(1, 1, TextureFallback.neutral(TextureFallback.kindOf(this.fetchUrl)), false);
+		setFallback(true);
+		this.ok = true;
+		reloadFailed();
+	}
+
+	/** Whether something can be drawn in place of the texture while it is let go. */
+	private boolean hasStandIn() {
+		return (this.stub != null) || isFallback();
 	}
 
 	/** The other format of the same texture, else the neutral value of its kind, in place of the empty texture a failed decode leaves. */
@@ -146,7 +174,7 @@ public abstract class RawOpenGLTextureResource extends Texture {
 			this.evicted = false;
 			this.reloading = true;
 			this.viewer.reloadTexture(this);
-			if (this.stub != null) {
+			if (hasStandIn()) {
 				// until the levels arrive the stub is drawn, not nothing
 				setPending(false);
 			}
@@ -223,7 +251,7 @@ public abstract class RawOpenGLTextureResource extends Texture {
 		this.viewer.reloadTexture(this, defer);
 		// Letting go without a kept stub marked the texture pending, which only a queued load clears; one read at once is
 		// ready now and is not left drawn as nothing.
-		if ((!this.reloading && !this.evicted) || (defer && (this.stub != null))) {
+		if ((!this.reloading && !this.evicted) || (defer && hasStandIn())) {
 			setPending(false);
 		}
 	}
@@ -257,7 +285,7 @@ public abstract class RawOpenGLTextureResource extends Texture {
 		this.evicted = true;
 		final int doublings = Math.min(this.failedReloads++, RELOAD_RETRY_DOUBLINGS);
 		this.reloadAtFrame = this.viewer.frame + (RELOAD_RETRY_FIRST_FRAMES << doublings);
-		setPending(this.stub == null);
+		setPending(!hasStandIn());
 	}
 
 	@Override
@@ -469,6 +497,7 @@ public abstract class RawOpenGLTextureResource extends Texture {
 		this.uploadedBytes = bytes;
 		if (this.reloading) {
 			this.failedReloads = 0;
+			setFallback(false);
 		}
 		this.reloading = false;
 		this.lastUsedFrame = this.viewer.frame;

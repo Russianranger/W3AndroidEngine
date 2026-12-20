@@ -16,6 +16,10 @@ public class PushLiteralInstruction implements JassInstruction {
 		this.opCost = opCost;
 	}
 
+	public JassValue getValue() {
+		return this.value;
+	}
+
 	@Override
 	public void run(final JassThread thread) {
 		thread.stackFrame.push(this.value);

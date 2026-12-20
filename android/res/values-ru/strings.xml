@@ -445,6 +445,8 @@ Android не установит релиз поверх этой копии, т�
     <string name="game_closed_line">Запустите её снова; последнее автосохранение – в разделе «Загрузить игру».</string>
     <string name="game_closed_plain">Запустите её снова.</string>
     <string name="game_not_started">Не удалось запустить игру.</string>
+    <string name="game_not_started_data">Файлы игры не найдены в месте, указанном в настройках. Выберите папку игры заново: Настройки, Dev, Данные игры, Изменить.</string>
+    <string name="game_not_started_plain">Проверьте папку игры в настройках (Dev, Данные игры) и повторите попытку. Если не получится, создайте отчёт об ошибке кнопкой ниже.</string>
     <string name="game_map_unreadable">Не удалось прочитать карту.</string>
     <string name="map_issue_lua">Эта карта использует скрипт Lua, а библиотека Lua в этой системе недоступна.</string>
     <string name="map_issue_no_script">В этой карте нет скрипта, играть в неё нельзя.</string>
@@ -761,6 +763,7 @@ Android не установит релиз поверх этой копии, т�
     <string name="lan_launch_failed">Не удалось запустить игру.</string>
     <string name="lan_slot_open">Открыто</string>
     <string name="lan_slot_closed">Закрыто</string>
+    <string name="lan_slot_take">Занять это место</string>
     <string name="build_debug">Отладочная сборка</string>
     <string name="build_not_official">Неофициальный релиз</string>
     <string name="build_not_official_notice">Неофициальный релиз – скачайте его здесь: %1$s</string>
@@ -983,7 +986,7 @@ Android не установит релиз поверх этой копии, т�
     <string name="options_arena_camera">Camera</string>
     <string name="options_arena_camera_tip">The camera glides after the hero until a swipe moves it away</string>
     <string name="options_arena_attack">Attack</string>
-    <string name="options_arena_attack_tip">The hero returns to the enemy it was sent to attack; Reach is how far the Attack button looks</string>
+    <string name="options_arena_attack_tip">Герой возвращается к врагу, которого ему приказали атаковать; Дальность — как далеко ищет кнопка «Атака»; потяните от умения, чтобы навести его колесом</string>
     <string name="options_arena_stick">Stick and taps</string>
     <string name="options_arena_stick_tip">One double tap time for the Attack and minion buttons; the dead zone is the stick\'s still middle</string>
     <string name="options_arena_screen">Screen</string>
@@ -1000,6 +1003,7 @@ Android не установит релиз поверх этой копии, т�
     <string name="options_arena_attack_resume">Return to locked target</string>
     <string name="options_arena_target_marker">Target marker</string>
     <string name="options_arena_deny_button">Deny button</string>
+    <string name="options_arena_cast_wheel">Колесо умения</string>
     <string name="options_arena_attack_reach_pct">Reach</string>
     <string name="options_arena_double_tap_ms">Double tap</string>
     <string name="options_arena_stick_dead_zone">Dead zone</string>
