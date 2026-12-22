@@ -201,7 +201,7 @@ class DataContentCheckTest {
 
 	@Test
 	void anExtractedFolderIsCheckedByItsFiles() throws IOException {
-		final List<String> files = Arrays.asList("ui/WorldEditGameStrings.txt", "units/UnitData.slk",
+		final List<String> files = Arrays.asList("UI/WorldEditGameStrings.txt", "Units/UnitData.slk",
 				"Scripts/common.j", "Scripts/Blizzard.j", "UI/war3skins.txt", "UI/MiscData.txt", "Units/CommandFunc.txt",
 				"Units/CommandStrings.txt", "Units/Human/Footman/Footman.mdx", "UI/MiniMap/minimap-gold-entangled.blp",
 				"UI/MiniMap/minimap-gold-haunted.blp", "UI/CampaignInfo.txt", "Campaign/Human01.w3m",

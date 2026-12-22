@@ -38,8 +38,10 @@ class GameLanguageTest {
 
 	@Test
 	void aFolderOfALanguageHasSiblingsOfTheOthers() {
+		assertEquals("/sdcard/game/_locales/frfr.w3mod",
+				GameLanguage.siblingFolder("/sdcard/game/_locales/enus.w3mod", "frFR"));
 		assertEquals("C:\\game\\_locales\\frfr.w3mod",
-				GameLanguage.siblingFolder("C:/game/_locales/enus.w3mod", "frFR"));
+				GameLanguage.siblingFolder("C:\\game\\_locales\\enus.w3mod", "frFR"));
 		assertNull(GameLanguage.siblingFolder("C:\\game\\data", "frFR"));
 	}
 

@@ -151,8 +151,8 @@ class MapListCacheTest {
 		final File a = new File(data, "Maps/Download/a.w3x");
 		touch(a, 1_000_000);
 		touch(new File(data, "Maps/Download/b.w3x"), 2_000_000);
-		final GameCatalog.MapEntry entry = new GameCatalog.MapEntry("Maps\\Download\\a.w3x", 2, "Kept", false,
-				MapIssue.NONE);
+		final GameCatalog.MapEntry entry = new GameCatalog.MapEntry(new File("Maps/Download/a.w3x").getPath(), 2,
+				"Kept", false, MapIssue.NONE);
 		final java.util.Map<String, String> stamps = new java.util.HashMap<>();
 		stamps.put(entry.path, a.length() + ":" + a.lastModified() + "@x");
 		final MapListCache.Listing kept = new MapListCache.Listing(java.util.Collections.singletonList(entry),

@@ -207,15 +207,17 @@ public final class GameLanguage {
 		return configured;
 	}
 
-	/** The path of the sibling language folder of a "_locales\xx.w3mod" folder path, or null for another folder. */
+	/**
+	 * The path of the sibling language folder of a "_locales\xx.w3mod" folder path, or null for another folder. It is
+	 * a path of the disk, so it keeps the separators it came with: a phone finds no folder by backslashes.
+	 */
 	public static String siblingFolder(final String path, final String locale) {
 		final String code = canonical(locale);
-		final String normal = path.replace('/', '\\');
-		final Matcher module = MODULE_LAYER.matcher(normal);
+		final Matcher module = MODULE_LAYER.matcher(path.replace('/', '\\'));
 		if (code.isEmpty() || !module.matches()) {
 			return null;
 		}
-		return module.group(1) + code.toLowerCase(Locale.ROOT) + module.group(3);
+		return path.substring(0, module.end(1)) + code.toLowerCase(Locale.ROOT) + path.substring(module.start(3));
 	}
 
 	/** The language folder a flat game data folder keeps its other languages in, or null for no language. */
