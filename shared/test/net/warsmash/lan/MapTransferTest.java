@@ -165,6 +165,8 @@ class MapTransferTest {
 		final MapRecorder ra = new MapRecorder();
 		final MapRecorder rb = new MapRecorder();
 		final Node a = join("Thrall", dlA, ra);
+		// Only the first to join may start the game.
+		waitFor("the owner", () -> ra.welcome != null);
 		final Node b = join("Jaina", dlB, rb);
 		waitFor("both have the map", 20000, () -> ra.state == LanClient.MAP_READY && rb.state == LanClient.MAP_READY);
 
