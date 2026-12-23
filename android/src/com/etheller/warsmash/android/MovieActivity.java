@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -37,8 +38,8 @@ import com.etheller.warsmash.movie.MovieCaptions;
 
 /**
  * Plays the game's movies full screen, one after another: the VP9 picture read out of its AVI file into the device's
- * decoder, the sound beside it, and the captions under the picture. A tap or Back skips the movie playing; leaving the
- * screen stops it, and coming back goes on from where it stopped.
+ * decoder, the sound beside it, and the captions under the picture. A tap, Back or a gamepad's A, B or Start skips the
+ * movie playing; leaving the screen stops it, and coming back goes on from where it stopped.
  */
 public final class MovieActivity extends Activity implements SurfaceHolder.Callback {
 	private static final String TAG = "Warsmash";
@@ -152,6 +153,22 @@ public final class MovieActivity extends Activity implements SurfaceHolder.Callb
 	@Override
 	public void onBackPressed() {
 		skip();
+	}
+
+	/** A gamepad skips as a tap does, with the buttons that go on or back elsewhere. */
+	@Override
+	public boolean dispatchKeyEvent(final KeyEvent event) {
+		switch (event.getKeyCode()) {
+		case KeyEvent.KEYCODE_BUTTON_A:
+		case KeyEvent.KEYCODE_BUTTON_B:
+		case KeyEvent.KEYCODE_BUTTON_START:
+			if ((event.getAction() == KeyEvent.ACTION_DOWN) && (event.getRepeatCount() == 0)) {
+				skip();
+			}
+			return true;
+		default:
+			return super.dispatchKeyEvent(event);
+		}
 	}
 
 	@Override

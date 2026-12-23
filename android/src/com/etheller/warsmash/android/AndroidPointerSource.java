@@ -76,6 +76,10 @@ final class AndroidPointerSource {
 		}
 		VirtualCursor.mouseGone();
 		if ((tool == MotionEvent.TOOL_TYPE_FINGER) && (this.router.scheme() != ControlScheme.TOUCH)) {
+			if (VirtualCursor.isGamepad()) {
+				// The pointer is where libGDX has the finger now, no longer where the gamepad left it.
+				TouchInputRouter.mouseUsed();
+			}
 			return false;
 		}
 		final int masked = event.getActionMasked();

@@ -31,6 +31,11 @@ import android.widget.TextView;
 import com.etheller.warsmash.datasources.GameLanguage;
 import com.etheller.warsmash.datasources.GraphicsSet;
 import com.etheller.warsmash.datasources.GraphicsSettings;
+import com.etheller.warsmash.input.gamepad.GamepadAction;
+import com.etheller.warsmash.input.gamepad.GamepadButton;
+import com.etheller.warsmash.input.gamepad.GamepadFaces;
+import com.etheller.warsmash.input.gamepad.GamepadInput;
+import com.etheller.warsmash.input.gamepad.GamepadSettings;
 import com.etheller.warsmash.input.touch.ArenaSetting;
 import com.etheller.warsmash.input.touch.ArenaSettings;
 import com.etheller.warsmash.input.touch.CapturedMouse;
@@ -543,6 +548,11 @@ final class OptionsPage extends LauncherViews {
 	/** The control scheme, then what belongs to it: the mouse and its hotkeys, or the touch layout and its settings. */
 	private void controlRows(final LinearLayout rows, final EngineSettings engine) {
 		final LauncherBoard b = this.activity.board;
+		// On a handheld with a controller built in, or with one connected, its settings are the ones looked for.
+		final boolean gamepad = AndroidGamepadSource.hasGamepad();
+		if (gamepad) {
+			gamepadRows(rows, engine);
+		}
 		final boolean mouseScheme = engine.controlScheme(ControlScheme.TOUCH) == ControlScheme.MOUSE_KEYBOARD;
 		final String[] schemeTips = new String[ControlScheme.values().length];
 		for (final ControlScheme scheme : ControlScheme.values()) {
@@ -628,6 +638,88 @@ final class OptionsPage extends LauncherViews {
 		if (mouseScheme) {
 			this.hotkeys.addTo(rows);
 		}
+		if (!gamepad) {
+			gamepadRows(rows, engine);
+		}
+	}
+
+	/** How the controller plays, then what each of its buttons does. */
+	private void gamepadRows(final LinearLayout rows, final EngineSettings engine) {
+		final GamepadSettings settings = engine.gamepadSettings();
+		final OptionRow play = group(rows, R.string.gamepad_group, getString(R.string.gamepad_group_tip));
+		gamepadCheck(play, R.string.gamepad_enabled, engine, GamepadSettings.KEY_ENABLED, settings.enabled, true);
+		if (!settings.enabled) {
+			play.done();
+			return;
+		}
+		gamepadCheck(play, R.string.gamepad_snap, engine, GamepadSettings.KEY_SNAP, settings.snapToUnits, false);
+		gamepadCheck(play, R.string.gamepad_labels, engine, GamepadSettings.KEY_LABELS, settings.buttonLabels, false);
+		gamepadCheck(play, R.string.gamepad_edge_scroll, engine, GamepadSettings.KEY_EDGE_SCROLL, settings.edgeScroll,
+				false);
+		final String[] speeds = new String[GamepadSettings.SPEED_STEPS];
+		for (int i = 0; i < speeds.length; i++) {
+			speeds[i] = stringNamed("gamepad_speed_" + (i + 1));
+		}
+		play.stops(getString(R.string.gamepad_cursor_speed), speeds, settings.cursorSpeedStep - 1,
+				step -> setGamepad(engine, GamepadSettings.KEY_CURSOR_SPEED, Integer.toString(step + 1)), true);
+		play.stops(getString(R.string.gamepad_camera_speed), speeds, settings.cameraSpeedStep - 1,
+				step -> setGamepad(engine, GamepadSettings.KEY_CAMERA_SPEED, Integer.toString(step + 1)), true);
+		play.steps(getString(R.string.gamepad_dead_zone), settings.deadZonePercent, GamepadSettings.MIN_DEAD_ZONE,
+				GamepadSettings.MAX_DEAD_ZONE, GamepadSettings.DEAD_ZONE_STEP, R.string.options_percent,
+				percent -> setGamepad(engine, GamepadSettings.KEY_DEAD_ZONE, Integer.toString(percent)), true);
+		play.done();
+		final OptionRow buttons = group(rows, R.string.gamepad_buttons, getString(R.string.gamepad_buttons_tip));
+		final GamepadAction[] actions = GamepadAction.values();
+		final String[] names = new String[actions.length];
+		for (int i = 0; i < actions.length; i++) {
+			names[i] = stringNamed(actions[i].textKey());
+		}
+		for (final GamepadButton button : GamepadButton.values()) {
+			buttons.line(button.print != null ? button.print : stringNamed(button.textKey()), names,
+					settings.action(button).ordinal(),
+					choice -> setGamepad(engine, button.iniKey, actions[choice].iniValue));
+		}
+		final GamepadFaces.Layout[] layouts = GamepadFaces.Layout.values();
+		buttons.line(getString(R.string.gamepad_faces),
+				new String[] { getString(R.string.gamepad_faces_auto), getString(R.string.gamepad_faces_xbox),
+					getString(R.string.gamepad_faces_nintendo) },
+				settings.faces == null ? 0 : settings.faces.ordinal() + 1,
+				choice -> setGamepad(engine, GamepadSettings.KEY_FACES,
+						choice == 0 ? "Auto" : layouts[choice - 1].iniValue()));
+		gamepadCheck(buttons, R.string.gamepad_swap, engine, GamepadSettings.KEY_SWAP, settings.swapFaces, false);
+		buttons.button(getString(R.string.gamepad_reset), this.activity.board.tablet ? 400 : 280, true, v -> {
+			engine.resetGamepadButtons();
+			gamepadChanged(engine);
+			showOptions(TAB_CONTROLS);
+		});
+		buttons.done();
+	}
+
+	/** @param governs whether other rows are shown or not by it, so that the tab is laid out anew */
+	private void gamepadCheck(final OptionRow row, final int name, final EngineSettings engine, final String key,
+			final boolean value, final boolean governs) {
+		row.check(getString(name), value, on -> {
+			setGamepad(engine, key, GamepadSettings.flagText(on));
+			if (governs) {
+				showOptions(TAB_CONTROLS);
+			}
+			return true;
+		});
+	}
+
+	private void setGamepad(final EngineSettings engine, final String key, final String value) {
+		engine.setGamepad(key, value);
+		gamepadChanged(engine);
+	}
+
+	/** Puts the stored settings in force here and in a running game. */
+	private void gamepadChanged(final EngineSettings engine) {
+		final GamepadSettings settings = engine.gamepadSettings();
+		final GamepadInput pad = GamepadInput.installed();
+		if (pad != null) {
+			pad.state().setSettings(settings);
+		}
+		this.activity.gamepadChanged(settings);
 	}
 
 	/** The names (or tips) of every touch scheme, in the order of {@link TouchLayout#selectable}, so a new scheme appears here by itself. */

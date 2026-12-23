@@ -54,6 +54,7 @@ import com.etheller.warsmash.launcher.ProfileData;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.campaign.CCampaignProgress;
 import com.etheller.warsmash.viewer5.handlers.w3x.ui.menu.CampaignCatalog;
 import com.etheller.warsmash.GlueBackdropRenderer;
+import com.etheller.warsmash.input.gamepad.GamepadSettings;
 import com.etheller.warsmash.launcher.CampaignChoice;
 import com.etheller.warsmash.launcher.DataFolderCheck;
 import com.etheller.warsmash.launcher.DataPackage;
@@ -179,6 +180,9 @@ public class LauncherActivity extends AndroidApplication {
 	final LanPage lanPage = new LanPage(this);
 	final LobbyPage lobbyPage = new LobbyPage(this);
 	final LauncherDialogs dialogs = new LauncherDialogs(this);
+
+	/** Null until the pages are there to use it on. */
+	private LauncherGamepad gamepad;
 
 	private static LanLauncherModel lanModel;
 	private static AndroidLanEnv lanEnv;
@@ -313,6 +317,7 @@ public class LauncherActivity extends AndroidApplication {
 				Gravity.CENTER));
 		addSceneView();
 		setContentView(outer);
+		this.gamepad = new LauncherGamepad(this, new EngineSettings(this).gamepadSettings());
 		this.dialogs.trackOnscreenKeyboard();
 		this.catalog = newCatalog();
 		takeReturn();
@@ -594,10 +599,17 @@ public class LauncherActivity extends AndroidApplication {
 		if (hasFocus) {
 			hideSystemBars();
 		}
+		else if (this.gamepad != null) {
+			this.gamepad.release();
+		}
 	}
 
 	private void hideSystemBars() {
 		SystemBars.hide(getWindow().getDecorView());
+	}
+
+	void gamepadChanged(final GamepadSettings settings) {
+		this.gamepad.setSettings(settings);
 	}
 
 	@Override
@@ -724,7 +736,14 @@ public class LauncherActivity extends AndroidApplication {
 
 	@Override
 	public boolean dispatchKeyEvent(final android.view.KeyEvent event) {
-		return this.optionsPage.hotkeys.handleKey(event) || super.dispatchKeyEvent(event);
+		return this.optionsPage.hotkeys.handleKey(event) || ((this.gamepad != null) && this.gamepad.onKeyEvent(event))
+				|| super.dispatchKeyEvent(event);
+	}
+
+	@Override
+	public boolean dispatchGenericMotionEvent(final MotionEvent event) {
+		return ((this.gamepad != null) && this.gamepad.onGenericMotionEvent(event))
+				|| super.dispatchGenericMotionEvent(event);
 	}
 
 	@Override
@@ -772,6 +791,9 @@ public class LauncherActivity extends AndroidApplication {
 
 	@Override
 	public boolean dispatchTouchEvent(final MotionEvent event) {
+		if (this.gamepad != null) {
+			this.gamepad.touched();
+		}
 		if (this.launching) {
 			return true;
 		}

@@ -61,6 +61,8 @@ import com.etheller.warsmash.WarsmashGdxMapScreen;
 import com.etheller.warsmash.WarsmashGdxMenuScreen;
 import com.etheller.warsmash.WarsmashGdxMultiScreenGame;
 import com.etheller.warsmash.datasources.GraphicsSettings;
+import com.etheller.warsmash.input.gamepad.GamepadInput;
+import com.etheller.warsmash.input.gamepad.GamepadSettings;
 import com.etheller.warsmash.input.touch.CapturedMouse;
 import com.etheller.warsmash.input.touch.ControlScheme;
 import com.etheller.warsmash.input.touch.OnscreenKeyboard;
@@ -140,6 +142,8 @@ public class AndroidLauncher extends AndroidApplication {
 	static final String EXTRA_JASS_PROFILE = "jassprofile";
 	private AndroidPointerSource pointerSource;
 	private AndroidMouseCapture mouseCapture;
+	private GamepadInput gamepad;
+	private AndroidGamepadSource gamepadSource;
 	/** Started by the launcher: the game begins at once and the launcher comes back when it ends. */
 	private boolean fromLauncher;
 	private volatile boolean resultWritten;
@@ -171,11 +175,13 @@ public class AndroidLauncher extends AndroidApplication {
 		@Override
 		public void onInputDeviceRemoved(final int deviceId) {
 			keyboardsChanged();
+			gamepadChanged(deviceId);
 		}
 
 		@Override
 		public void onInputDeviceChanged(final int deviceId) {
 			keyboardsChanged();
+			gamepadChanged(deviceId);
 		}
 	};
 	private final Runnable loadWatcher = this::watchLoading;
@@ -357,6 +363,10 @@ public class AndroidLauncher extends AndroidApplication {
 		this.pointerSource = new AndroidPointerSource(router,
 				AndroidPointerSource.touchMajorScale(getResources().getDisplayMetrics().widthPixels,
 						getResources().getDisplayMetrics().heightPixels));
+		this.gamepad = new GamepadInput(GamepadSettings.fromIni(warsmashIni.get(GamepadSettings.SECTION)),
+				SystemClock::uptimeMillis);
+		GamepadInput.install(this.gamepad);
+		this.gamepadSource = new AndroidGamepadSource(this.gamepad.state());
 		loadExtensions(new File(getCacheDir(), "sounds"));
 		this.moviePlayer = (movies, done) -> runOnUiThread(() -> {
 			if (isFinishing() || isDestroyed() || (this.afterMovies != null)) {
@@ -738,6 +748,7 @@ public class AndroidLauncher extends AndroidApplication {
 			this.audioFocus.release();
 		}
 		this.loadWatch.removeCallbacks(this.loadWatcher);
+		releaseGamepad();
 		// Told before the game screen pauses: a device that goes to sleep keeps what the game has drawn in memory.
 		final PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
 		if (this.game != null) {
@@ -888,6 +899,7 @@ public class AndroidLauncher extends AndroidApplication {
 		if (this.inputDevices != null) {
 			this.inputDevices.unregisterInputDeviceListener(this.keyboardWatch);
 		}
+		GamepadInput.uninstall(this.gamepad);
 		super.onDestroy();
 		// libGDX keeps the application object in Gdx.app until the next game starts, and in it the runnables of its
 		// last frame, which an ended game never draws past: the last one holds the game's screen, and with it all of
@@ -901,6 +913,8 @@ public class AndroidLauncher extends AndroidApplication {
 		this.game = null;
 		this.pointerSource = null;
 		this.mouseCapture = null;
+		this.gamepad = null;
+		this.gamepadSource = null;
 	}
 
 	/**
@@ -980,6 +994,19 @@ public class AndroidLauncher extends AndroidApplication {
 		this.barsWatch.postDelayed(this.hideBars, 400);
 	}
 
+	private void gamepadChanged(final int deviceId) {
+		if (this.gamepadSource != null) {
+			this.gamepadSource.deviceChanged(deviceId);
+		}
+	}
+
+	/** Without the window's focus the end of a press or of a stick's push would never be heard of. */
+	private void releaseGamepad() {
+		if (this.gamepad != null) {
+			this.gamepad.state().releaseAll();
+		}
+	}
+
 	private void noticeKeyboard(final InputDevice device) {
 		if ((device != null) && SystemBars.isPhysicalKeyboard(device) && !OnscreenKeyboard.isPhysicalKeyboard()) {
 			OnscreenKeyboard.setPhysicalKeyboard(true);
@@ -1014,6 +1041,9 @@ public class AndroidLauncher extends AndroidApplication {
 				this.mouseCapture.request();
 			}
 		}
+		else {
+			releaseGamepad();
+		}
 	}
 
 	@Override
@@ -1047,6 +1077,9 @@ public class AndroidLauncher extends AndroidApplication {
 	 */
 	@Override
 	public boolean dispatchKeyEvent(final android.view.KeyEvent event) {
+		if ((this.gamepadSource != null) && this.gamepadSource.onKeyEvent(event)) {
+			return true;
+		}
 		if ((event.getAction() == android.view.KeyEvent.ACTION_DOWN) && (event.getRepeatCount() == 0)) {
 			noticeKeyboard(event.getDevice());
 			this.barsWatch.removeCallbacks(this.hideBars);
@@ -1111,6 +1144,9 @@ public class AndroidLauncher extends AndroidApplication {
 
 	@Override
 	public boolean dispatchGenericMotionEvent(final MotionEvent event) {
+		if ((this.gamepadSource != null) && this.gamepadSource.onGenericMotionEvent(event)) {
+			return true;
+		}
 		if ((this.pointerSource != null) && this.pointerSource.onGenericMotionEvent(event)) {
 			return true;
 		}
