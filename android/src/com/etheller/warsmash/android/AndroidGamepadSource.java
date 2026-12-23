@@ -107,14 +107,16 @@ final class AndroidGamepadSource {
 
 	/** Whether the key comes from a gamepad: Android gives the arrow keys of a keyboard the codes of a D-pad. */
 	static boolean isFromGamepad(final KeyEvent event) {
-		if (KeyEvent.isGamepadButton(event.getKeyCode())) {
+		if (KeyEvent.isGamepadButton(event.getKeyCode()) || isGamepad(event.getSource())) {
 			return true;
 		}
+		// Some pads report the D-pad as keys of a keyboard; the pad is then known by its device.
 		final InputDevice device = event.getDevice();
-		if ((device != null) && (device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC)) {
-			return false;
-		}
-		final int sources = event.getSource() | (device == null ? 0 : device.getSources());
+		return (device != null) && (device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC)
+				&& isGamepad(device.getSources());
+	}
+
+	private static boolean isGamepad(final int sources) {
 		return hasSource(sources, InputDevice.SOURCE_GAMEPAD) || hasSource(sources, InputDevice.SOURCE_JOYSTICK);
 	}
 
