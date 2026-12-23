@@ -153,6 +153,12 @@ final class MeleeUIGamepad implements GamepadTarget, Disposable {
 	}
 
 	@Override
+	public void pressMenu() {
+		this.ui.keyDown(Input.Keys.BACK);
+		this.ui.keyUp(Input.Keys.BACK);
+	}
+
+	@Override
 	public boolean closeWindow() {
 		if (this.ui.smashEscMenu.isVisible() || this.ui.chat.isEntryOpen() || !this.ui.questDialog.isVisible()) {
 			return false;

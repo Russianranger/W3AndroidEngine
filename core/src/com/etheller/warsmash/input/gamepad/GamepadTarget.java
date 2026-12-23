@@ -43,6 +43,9 @@ public interface GamepadTarget {
 	 */
 	boolean scrollCamera(float right, float up);
 
+	/** Opens the game menu, or steps back in it and in the end out of it. */
+	void pressMenu();
+
 	/** Closes a window that Escape does not reach, such as the quest log; false when none is open. */
 	boolean closeWindow();
 }

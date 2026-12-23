@@ -1268,6 +1268,12 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 		return this.baseMeleeUI.gamepad().scrollCamera(right, up);
 	}
 
+	/** Without the wait after a press of Back: a gamepad's button is not reported twice. */
+	@Override
+	public void pressMenu() {
+		this.viewer.whileSimulationHeld(this.baseMeleeUI.gamepad()::pressMenu);
+	}
+
 	@Override
 	public boolean closeWindow() {
 		final boolean[] closed = new boolean[1];

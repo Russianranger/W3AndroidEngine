@@ -243,6 +243,14 @@ public final class GamepadInput {
 			hold.screen = screen;
 			zoom(hold);
 			break;
+		case GAME_MENU:
+			if (game != null) {
+				game.pressMenu();
+			}
+			else {
+				pressKey(hold, screen, hold.action.key);
+			}
+			break;
 		case CANCEL:
 			if ((game == null) || !game.closeWindow()) {
 				pressKey(hold, screen, hold.action.key);

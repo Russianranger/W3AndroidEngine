@@ -133,6 +133,11 @@ class GamepadInputTest {
 		}
 
 		@Override
+		public void pressMenu() {
+			GamepadInputTest.this.calls.add("menu");
+		}
+
+		@Override
 		public boolean closeWindow() {
 			final boolean closed = this.window;
 			this.window = false;
@@ -398,7 +403,7 @@ class GamepadInputTest {
 			{ GamepadButton.Y, Input.Keys.TAB }, { GamepadButton.DPAD_LEFT, Input.Keys.F1 },
 			{ GamepadButton.DPAD_UP, Input.Keys.F2 }, { GamepadButton.DPAD_RIGHT, Input.Keys.F3 },
 			{ GamepadButton.DPAD_DOWN, Input.Keys.BACKSPACE }, { GamepadButton.L3, Input.Keys.SPACE },
-			{ GamepadButton.SELECT, Input.Keys.F9 }, { GamepadButton.START, Input.Keys.BACK } };
+			{ GamepadButton.SELECT, Input.Keys.F9 } };
 		for (final Object[] pair : keys) {
 			final String key = Input.Keys.toString((Integer) pair[1]);
 			press((GamepadButton) pair[0]);
@@ -406,6 +411,18 @@ class GamepadInputTest {
 			letGo((GamepadButton) pair[0]);
 			assertEquals(List.of("keyup " + key), taken());
 		}
+	}
+
+	@Test
+	void startOpensTheGameMenuAndIsBackElsewhere() {
+		press(GamepadButton.START);
+		letGo(GamepadButton.START);
+		assertEquals(List.of("menu"), taken());
+		this.screen = this.menu;
+		press(GamepadButton.START);
+		letGo(GamepadButton.START);
+		assertEquals(List.of("key " + Input.Keys.toString(Input.Keys.BACK),
+				"keyup " + Input.Keys.toString(Input.Keys.BACK)), taken());
 	}
 
 	@Test
@@ -593,13 +610,13 @@ class GamepadInputTest {
 		press(GamepadButton.RT);
 		press(GamepadButton.LB);
 		press(GamepadButton.DPAD_LEFT);
-		press(GamepadButton.START);
+		press(GamepadButton.L3);
 		this.pad.state().sticks(1, 1, 1, 1);
 		this.pad.state().releaseAll();
 		taken();
 		frame();
 		// The group's button was not let go of by the player, so it selects nothing.
-		assertEquals(List.of("up0@1000,500 shift", "keyup " + Input.Keys.toString(Input.Keys.BACK)), taken());
+		assertEquals(List.of("up0@1000,500 shift", "keyup Space"), taken());
 		assertFalse(VirtualModifiers.isShiftDown());
 		// The buttons that come up afterwards were let go of already, and a new press counts again.
 		letGo(GamepadButton.RT);
