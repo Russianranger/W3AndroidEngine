@@ -27,6 +27,7 @@
 
 - [What it is](#what-it-is)
 - [Screenshots](#screenshots)
+- [Controller](#controller)
 - [Feature status](#feature-status)
 - [Requirements](#requirements)
 - [Installing and supplying the game files](#installing-and-supplying-the-game-files)
@@ -136,6 +137,38 @@ Hero Arena is a touch layout for hero-vs-hero maps. The left thumb stick moves t
 
 <p align="center"><sub>The engine and launcher on Android devices with the user's own game data; game art © Blizzard Entertainment.</sub></p>
 
+## Controller
+
+On Android the game can be played with a gamepad, built in (as on the AYN Thor) or connected. Touch goes on working
+beside it: the pointer belongs to whatever was used last.
+
+| Control | In the game |
+|---|---|
+| Right stick | Moves the pointer |
+| Left stick | Moves the camera |
+| RT | Left click; hold it and move the pointer to draw a selection box |
+| LT | Right click |
+| A | Attack-move to the pointer; on a button, with a command waiting for its target or with nothing that can attack, a left click |
+| B | Escape: cancel, back, skip the cutscene |
+| X | Next idle worker |
+| Y | Next unit type of the selection |
+| D-pad left, up, right | Heroes 1 to 3; twice centers the camera |
+| D-pad down | Next town hall |
+| L3 | Last alert |
+| R3 | Every unit on the screen of the type under the pointer |
+| Select | Quest log |
+| Start | Game menu |
+| Hold LB | Shift for clicks. The D-pad (left, up, down, right) is control groups 1 to 4 and the face buttons (left, top, bottom, right) groups 5 to 8: a press selects, a long press makes the group |
+| Hold RB | D-pad: top row of the command card. Face buttons: bottom row, both in the same order |
+| Hold LB and RB | Face buttons: middle row. D-pad, L3 and R3: the six items |
+
+While RB or LB is held, the command card, the items and the control groups show which button is whose. In the
+launcher the right stick moves a pointer too, the D-pad takes it from button to button, A or RT presses, the left stick
+scrolls and B goes back.
+
+Options › Controls has the pointer and camera speed, the dead zone, snapping to units and an action for every button.
+A, B, X and Y go by what is printed on the pad; if A does what B should, tick **Swap A with B and X with Y** there.
+
 ## Feature status
 
 Legend: **Working** — used in the regular test runs or played on real devices ·
@@ -162,6 +195,7 @@ Legend: **Working** — used in the regular test runs or played on real devices 
 | Game | Cinematics: campaign intro, opening and ending movies | Working | Windows x64 and Android |
 | Graphics | Classic (SD), HD and Reforged (DE) graphics sets | Working | Custom games use the chosen set; campaigns follow the campaign version; model-shaped shadows in HD |
 | Controls | Full touch control; S Pen | Working | Classic, Double tap and Smart schemes, switchable in the game; layout editor for the touch buttons; larger control group buttons |
+| Controls | Controller | In progress | Pointer, camera, command card, items and control groups on a gamepad, every button remappable; not yet played on a device |
 | Controls | Hero Arena touch scheme | In progress | Hero stick, target lock and team hero bar for hero arena maps; off by default, shown under Options › Debugging › Experimental controls |
 | Rules | Unit behaviour, combat, spells, abilities and timings | In progress | Checked against measurements of W3 and calibrated step by step |
 | Simulation | Determinism and replays | In progress | |
@@ -282,6 +316,13 @@ flowchart LR
 ```
 
 The libGDX native libraries for each ABI are unpacked into `android/libs` by the build.
+
+**Controller build:** `./gradlew android:assembleController` makes a minified APK with the app id
+`com.etheller.warsmash.android.controller`, which installs beside the original app and has game data, profiles and saves of
+its own. The [Controller APK](.github/workflows/controller-apk.yml) workflow builds it on GitHub for every push; the APK
+is under **Artifacts** on the page of the run. It is signed with `android/controller-test.keystore`, so that a new build
+installs over the last one. That key is public: anyone can sign with it, so install only APKs you built or trust. A signing
+file named by `WARSMASH_SIGNING` is used instead when there is one.
 
 **Windows:**
 

@@ -1,0 +1,80 @@
+name: Controller APK
+
+# Builds an APK that installs beside the original app, from every push and by hand. It is under Artifacts on the page
+# of the run.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controller-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build the APK
+    # This image has the Android platform and the build tools that android/build.gradle asks for.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # R8 goes through the whole engine, which takes more than gradle.properties gives a developer's machine.
+      GRADLE: ./gradlew --console=plain --stacktrace -Dorg.gradle.jvmargs=-Xmx5g
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install the NDK and CMake
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ndk=$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' android/build.gradle)
+          (yes || true) | "$sdkmanager" --install "ndk;$ndk" "cmake;3.22.1" | grep -v '%' || true
+          test -d "$ANDROID_HOME/ndk/$ndk"
+
+      - name: Run the controller tests
+        run: $GRADLE :core:test --tests 'com.etheller.warsmash.input.gamepad.*' --tests '*EngineSettingsGamepadTest' --tests '*AndroidStringKeepTest'
+
+      - name: Build the APK
+        run: $GRADLE :android:assembleController
+
+      - name: Check the APK and name it after its commit
+        run: |
+          mkdir apk
+          apk="apk/warsmash-controller-${GITHUB_SHA::7}.apk"
+          cp android/build/outputs/apk/controller/android-controller.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -E '^(package|application-label|launchable-activity|native-code)'
+          # The launcher looks texts up by the app id, so the resources have to go by it too.
+          "$tools/aapt2" dump resources "$apk" | grep -m1 'com.etheller.warsmash.android.controller'
+          {
+            echo "### $(basename "$apk")"
+            echo "Download it under **Artifacts** below and open it on the device. It installs beside the original app, and over"
+            echo "an earlier build of this workflow, whose game data and saves it keeps."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: apk/*.apk
+          # As it is, not in a ZIP, so that it can be opened on the device straight from the browser.
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: controller-test-report
+          path: core/build/reports/tests/test/
+          if-no-files-found: ignore
+          retention-days: 7
