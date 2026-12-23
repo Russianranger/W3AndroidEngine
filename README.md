@@ -318,11 +318,18 @@ flowchart LR
 The libGDX native libraries for each ABI are unpacked into `android/libs` by the build.
 
 **Controller build:** `./gradlew android:assembleController` makes a minified APK with the app id
-`com.etheller.warsmash.android.controller`, which installs beside the original app and has game data, profiles and saves of
-its own. The [Controller APK](.github/workflows/controller-apk.yml) workflow builds it on GitHub for every push; the APK
-is under **Artifacts** on the page of the run. It is signed with `android/controller-test.keystore`, so that a new build
-installs over the last one. That key is public: anyone can sign with it, so install only APKs you built or trust. A signing
-file named by `WARSMASH_SIGNING` is used instead when there is one.
+`com.etheller.warsmash.android.controller`, which installs beside the original app. The
+[Controller APK](.github/workflows/controller-apk.yml) workflow builds it on GitHub for every push; the APK is under
+**Artifacts** on the page of the run.
+
+Its own folder for game data is `Android/data/com.etheller.warsmash.android.controller/files/data`. Once it has All files
+access it also finds the folder that was chosen in the original app, unless that one is inside the original app's own
+folder, and the two apps share the profiles and saves in `WC3-Android` while **Keep after uninstall** is ticked in both,
+as it is at first. Untick it in the controller build to keep them apart.
+
+It is signed with `android/controller-test.keystore`, so that a new build installs over the last one. That key is public:
+anyone can sign with it, so install only APKs you built or trust. A signing file named by `WARSMASH_SIGNING` is used
+instead when there is one.
 
 **Windows:**
 
