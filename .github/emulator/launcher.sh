@@ -7,7 +7,7 @@ OUT=$(mktemp -d)
 
 shot() {
 	adb exec-out screencap -p > "$OUT/$1.png"
-	convert "$OUT/$1.png" -resize 1000x -quality 60 "$OUT/$1.jpg"
+	python3 -c "import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert('RGB'); i.resize((1000, 1000 * i.height // i.width)).save(sys.argv[2], quality=60)" "$OUT/$1.png" "$OUT/$1.jpg"
 	echo "SHOT-BEGIN $1"
 	base64 -w 4000 "$OUT/$1.jpg"
 	echo "SHOT-END $1"
@@ -32,11 +32,12 @@ for node in re.findall(r'<node [^>]*>', text):
 PY
 )
 	echo "TAP $1 at $at"
+	[ -n "$at" ] || grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sort -u | head -40
 	[ -n "$at" ] && adb shell input tap $at
 	sleep 2
 }
 
-adb root; sleep 3; adb wait-for-device
+python3 -m pip install --quiet --break-system-packages pillow
 adb install -r "$1"
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
@@ -56,7 +57,7 @@ adb shell am force-stop $PKG
 FOLDER=/sdcard/Android/data/$PKG/files/data
 adb shell mkdir -p $FOLDER; adb push "$DATA/." $FOLDER > /dev/null; adb shell ls -R $FOLDER | head -30
 adb shell am start -W -n $PKG/$CLASSES.DataFolderActivity; sleep 8; screen; shot with-data
-tap Continue; tap CONTINUE; sleep 6; screen; shot launcher
+tap Continue; sleep 8; screen; shot launcher
 
 exec 3> >(adb shell uinput - > "$OUT/uinput.txt" 2>&1)
 axis() { echo "{\"code\":$1,\"info\":{\"value\":0,\"minimum\":$2,\"maximum\":$3,\"fuzz\":0,\"flat\":0,\"resolution\":0}}"; }
