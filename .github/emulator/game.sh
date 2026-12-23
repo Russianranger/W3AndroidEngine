@@ -5,7 +5,9 @@ PKG=com.etheller.warsmash.android.controller
 CLASSES=com.etheller.warsmash.android
 OUT=$(mktemp -d)
 
+trap '' PIPE
 shot() {
+	adb get-state > /dev/null 2>&1 || { echo "THE EMULATOR IS GONE at $1"; exit 0; }
 	adb exec-out screencap -p > "$OUT/$1.png"
 	python3 -c "import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert('RGB'); i.resize((1200, 1200 * i.height // i.width)).save(sys.argv[2], quality=70)" "$OUT/$1.png" "$OUT/$1.jpg"
 	echo "SHOT-BEGIN $1"
