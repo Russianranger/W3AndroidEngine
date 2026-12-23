@@ -69,18 +69,25 @@ sleep 4
 cat "$OUT/uinput.txt"
 adb shell dumpsys input | grep -A12 "Thor stand-in" | head -40
 
-lean 2 32767 0.5; shot pointer
-hat 16 -1; shot hop-left
-hat 17 1; hat 17 1; hat 17 1; hat 17 1; hat 17 1; hat 17 1; hat 17 1; shot hop-down
-press 304 3; shot pressed-a
-press 305 2; shot pressed-b
-tap Options; screen; shot options
-tap Controls; shot controls
-lean 1 32767 0.5; shot controls-scrolled
-lean 1 32767 1.2; shot controls-further
-tap A; shot dropdown
-press 305 1
-tap "Restore defaults"
+INI=/data/media/0/Android/data/$PKG/files/warsmash.ini
+stored() { echo "STORED"; adb shell cat $INI | tr -d '\r' | sed -n '/^\[Gamepad\]/,/^\[/p'; }
+lean 2 32767 0.3
+hat 17 1; hat 17 1; hat 17 1; press 304 2; press 305 2
+tap Options; tap Controls
+hat 16 1; shot 1-into-page
+hat 17 1; hat 17 1; hat 17 1; shot 2-rows
+press 304 1.5; shot 3-list
+hat 17 1; hat 17 1; hat 17 1; hat 17 1; hat 17 1; hat 17 1; shot 4-list-down
+press 304 2; shot 5-chosen; stored
+hat 17 1; lean 9 1023 0.15; sleep 1.5; shot 6-list-by-trigger
+echo "{\"id\":2,\"command\":\"register\",\"name\":\"Thor stand-in Xbox style\",\"vid\":8224,\"pid\":274,\"bus\":\"usb\",\"configuration\":[{\"type\":100,\"data\":[1,3]},{\"type\":101,\"data\":[304,305,307,308,310,311,312,313,314,315,317,318]},{\"type\":103,\"data\":[0,1,2,5,9,10,16,17]}],\"abs_info\":[$(axis 0 -32768 32767),$(axis 1 -32768 32767),$(axis 2 -32768 32767),$(axis 5 -32768 32767),$(axis 9 0 1023),$(axis 10 0 1023),$(axis 16 -1 1),$(axis 17 -1 1)]}" >&3
+sleep 4
+xbox() { echo "{\"id\":2,\"command\":\"inject\",\"events\":[1,$1,1,0,0,0]}" >&3; sleep 0.12; echo "{\"id\":2,\"command\":\"inject\",\"events\":[1,$1,0,0,0,0]}" >&3; sleep 1.5; }
+xbox 304; shot 7-printed-b-closed-it
+xbox 305; shot 8-printed-a-opened-it
+hat 17 -1; hat 17 -1; press 304 2; stored
+lean 1 32767 2.5; tap "Restore defaults"; stored
+tap "Play with a controller"; stored; shot 9-off
 cat "$OUT/uinput.txt"
 exec 3>&-
 echo "LOGCAT"
