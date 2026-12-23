@@ -14,6 +14,7 @@ public final class VirtualCursor {
 	private static volatile boolean fingerInput;
 	private static volatile boolean touchDevice;
 	private static volatile boolean mouseCaptured;
+	private static volatile boolean gamepad;
 
 	private static volatile boolean mouseOver;
 	private static volatile int mouseX;
@@ -24,6 +25,7 @@ public final class VirtualCursor {
 
 	static void setFingerInput(final boolean finger) {
 		fingerInput = finger;
+		gamepad = false;
 	}
 
 	/**
@@ -40,10 +42,10 @@ public final class VirtualCursor {
 
 	/**
 	 * @return whether the cursor is left undrawn: a touch device is played with fingers, and a cursor would only sit
-	 *         where the last pointer was, pen included
+	 *         where the last pointer was, pen included; a gamepad's pointer is nowhere to be seen without it
 	 */
 	public static boolean isCursorHidden() {
-		return fingerInput || (touchDevice && !mouseCaptured);
+		return !gamepad && (fingerInput || (touchDevice && !mouseCaptured));
 	}
 
 	/** A captured mouse has no system pointer, so the cursor is drawn for it even on a touch device. */
@@ -62,6 +64,18 @@ public final class VirtualCursor {
 		x = screenX;
 		y = screenY;
 		active = true;
+	}
+
+	/** A gamepad moves the pointer, which is at this position now; it stays its own until another pointer is used. */
+	public static void gamepadAt(final int screenX, final int screenY) {
+		moveTo(screenX, screenY);
+		fingerInput = false;
+		gamepad = true;
+	}
+
+	/** @return whether a gamepad moved the pointer last */
+	public static boolean isGamepad() {
+		return gamepad;
 	}
 
 	/** A real mouse or touchpad pointer is over the screen at this position; fingers and pens never set this. */

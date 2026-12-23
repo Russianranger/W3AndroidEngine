@@ -32,6 +32,7 @@ import com.badlogic.gdx.utils.TimeUtils;
 import com.etheller.interpreter.ast.util.JassProfiler;
 import com.etheller.warsmash.units.HashedGameObject;
 import com.etheller.warsmash.util.SessionResources;
+import com.etheller.warsmash.input.gamepad.GamepadTarget;
 import com.etheller.warsmash.input.touch.SliderHost;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
 import com.etheller.warsmash.input.touch.PointKind;
@@ -104,7 +105,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.ui.MeleeUI;
 import com.etheller.warsmash.viewer5.handlers.w3x.ui.WarsmashUI;
 import com.etheller.warsmash.viewer5.handlers.w3x.ui.toggle.MeleeToggleUI;
 
-public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget.Source, SliderHost {
+public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget.Source, SliderHost, GamepadTarget {
 	public static final boolean ENABLE_AUDIO = true;
 	private final War3MapViewer viewer;
 	private final Rectangle tempRect = new Rectangle();
@@ -1225,6 +1226,53 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 	@Override
 	public TouchTarget touchTarget() {
 		return this.touchTarget;
+	}
+
+	@Override
+	public void pressCommandCard(final int index) {
+		this.viewer.whileSimulationHeld(() -> this.baseMeleeUI.gamepad().pressCommandCard(index));
+	}
+
+	@Override
+	public void pressOrder(final int orderId) {
+		this.viewer.whileSimulationHeld(() -> this.baseMeleeUI.gamepad().pressOrder(orderId));
+	}
+
+	@Override
+	public boolean attackMove(final int screenX, final int screenY) {
+		final boolean[] done = new boolean[1];
+		this.viewer.whileSimulationHeld(() -> {
+			runDeferredMove();
+			done[0] = this.baseMeleeUI.gamepad().attackMove(screenX, screenY);
+		});
+		return done[0];
+	}
+
+	@Override
+	public boolean isSelectingAt(final int screenX, final int screenY) {
+		return this.baseMeleeUI.gamepad().isSelectingAt(screenX, screenY);
+	}
+
+	@Override
+	public void selectGroup(final int slot) {
+		this.viewer.whileSimulationHeld(() -> this.baseMeleeUI.gamepad().selectGroup(slot));
+	}
+
+	@Override
+	public void assignGroup(final int slot) {
+		this.viewer.whileSimulationHeld(() -> this.baseMeleeUI.gamepad().assignGroup(slot));
+	}
+
+	@Override
+	public boolean scrollCamera(final float right, final float up) {
+		return this.baseMeleeUI.gamepad().scrollCamera(right, up);
+	}
+
+	@Override
+	public boolean closeWindow() {
+		final boolean[] closed = new boolean[1];
+		this.viewer.whileSimulationHeld(() -> closed[0] = this.baseMeleeUI.gamepad().closeWindow());
+		return closed[0];
 	}
 
 	/** What the touch adapter asks of the game; the holds are {@link HeldTouchTarget}'s. */

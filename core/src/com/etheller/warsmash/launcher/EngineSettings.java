@@ -19,6 +19,8 @@ import java.util.Map;
 
 import com.etheller.warsmash.datasources.GameLanguage;
 import com.etheller.warsmash.datasources.GraphicsSettings;
+import com.etheller.warsmash.input.gamepad.GamepadButton;
+import com.etheller.warsmash.input.gamepad.GamepadSettings;
 import com.etheller.warsmash.input.touch.ArenaSetting;
 import com.etheller.warsmash.input.touch.ArenaSettings;
 import com.etheller.warsmash.input.touch.ControlScheme;
@@ -29,14 +31,14 @@ import com.etheller.warsmash.input.touch.TouchSettings;
 /**
  * The engine's own settings as the launcher's Options page changes them, kept where the engine reads them: the Options
  * menu values in Options.dat of the current profile (the file and format of GameOptions, below Gdx.files.local), and
- * the touch thresholds and the in-game graphics in the [Touch] and [Graphics] sections of warsmash.ini, the game
- * language in [Language] and the player's content folder in [CustomContent].
+ * the touch thresholds and the in-game graphics in the [Touch] and [Graphics] sections of warsmash.ini, what a gamepad
+ * does in [Gamepad], the game language in [Language] and the player's content folder in [CustomContent].
  */
 public class EngineSettings {
 	private static final String TOUCH = "Touch";
 	/** The sections the launcher writes, which a new configuration for other game data keeps. */
-	private static final String[] OWN_SECTIONS = { TOUCH, GraphicsSettings.SECTION, CustomContent.SECTION,
-			GameLanguage.SECTION };
+	private static final String[] OWN_SECTIONS = { TOUCH, GamepadSettings.SECTION, GraphicsSettings.SECTION,
+			CustomContent.SECTION, GameLanguage.SECTION };
 
 	private final File options;
 	private final File ini;
@@ -237,6 +239,23 @@ public class EngineSettings {
 		setTouch("MagnetTapDp", Integer.toString(dp));
 	}
 
+	/** How a gamepad plays, as stored, with the usual way for what was never set. */
+	public GamepadSettings gamepadSettings() {
+		return GamepadSettings.parse(iniSection(GamepadSettings.SECTION)::get);
+	}
+
+	/** Sets a [Gamepad] value of warsmash.ini by its key in {@link GamepadSettings} or a button's. */
+	public void setGamepad(final String key, final String value) {
+		setIniValue(GamepadSettings.SECTION, key, value);
+	}
+
+	/** Gives every button of the gamepad back what it usually does. */
+	public void resetGamepadButtons() {
+		for (final GamepadButton button : GamepadButton.values()) {
+			setGamepad(button.iniKey, button.usual.iniValue);
+		}
+	}
+
 	/** A [Graphics] value of warsmash.ini, or the fallback when the file leaves it out. */
 	public String graphics(final String key, final String fallback) {
 		return iniValue(GraphicsSettings.SECTION, key, fallback);
@@ -277,6 +296,22 @@ public class EngineSettings {
 			}
 		}
 		return fallback;
+	}
+
+	private Map<String, String> iniSection(final String name) {
+		final Map<String, String> values = new LinkedHashMap<>();
+		String section = null;
+		for (final String line : iniLines()) {
+			final String trimmed = line.trim();
+			final int equals = trimmed.indexOf('=');
+			if (trimmed.startsWith("[")) {
+				section = trimmed;
+			}
+			else if ((equals > 0) && isSection(section, name)) {
+				values.putIfAbsent(trimmed.substring(0, equals).trim(), trimmed.substring(equals + 1).trim());
+			}
+		}
+		return values;
 	}
 
 	private void setIniValue(final String name, final String key, final String value) {

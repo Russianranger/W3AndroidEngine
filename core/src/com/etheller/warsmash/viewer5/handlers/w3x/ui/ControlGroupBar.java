@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -17,7 +18,6 @@ import com.etheller.warsmash.input.touch.TouchHudLayout;
 import com.etheller.warsmash.input.touch.TouchHudLayout.Element;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
 import com.etheller.warsmash.input.touch.VirtualModifiers;
-import com.etheller.warsmash.input.touch.VirtualModifiers.ShiftState;
 import com.etheller.warsmash.parsers.fdf.GameUI;
 
 /**
@@ -230,6 +230,22 @@ final class ControlGroupBar {
 		return -1;
 	}
 
+	/**
+	 * Where the last frame drew the button of a group, in the units of the viewport.
+	 *
+	 * @return false for a group without a button, as an empty one is
+	 */
+	boolean rowBounds(final int slot, final Rectangle out) {
+		for (int row = 0; row < this.rowCount; row++) {
+			if (this.rowSlots[row] == slot) {
+				final float size = rowHeight();
+				out.set(columnRight() - size, rowBottom(row), size, size);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Whether the screen point is in the column of group buttons, between its gaps and the plus button too. */
 	boolean overColumn(final int screenX, final int screenY) {
 		measure();
@@ -314,7 +330,7 @@ final class ControlGroupBar {
 			font.setColor(Color.WHITE);
 			return;
 		}
-		final boolean shiftHeld = VirtualModifiers.getShiftState() == ShiftState.HELD;
+		final boolean shiftHeld = VirtualModifiers.isShiftDown();
 		final float shiftBottom = shiftBottom();
 		final float shiftWidth = shiftWidth();
 		final float shiftHeight = shiftHeight();

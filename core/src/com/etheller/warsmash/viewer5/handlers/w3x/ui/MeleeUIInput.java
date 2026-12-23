@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.TimeUtils;
+import com.etheller.warsmash.input.gamepad.GamepadInput;
 import com.etheller.warsmash.input.touch.PointKind;
 import com.etheller.warsmash.input.touch.TapOrders;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
@@ -59,6 +60,7 @@ import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.harvest.C
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.queue.CAbilityRally;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.abilities.targeting.AbilityPointTarget;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.behaviors.CGroupMove;
+import com.etheller.warsmash.viewer5.handlers.w3x.simulation.combat.CTargetType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.orders.OrderIds;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.players.CAllianceType;
 import com.etheller.warsmash.viewer5.handlers.w3x.simulation.trigger.JassGameEventsWar3;
@@ -101,6 +103,7 @@ final class MeleeUIInput {
 	private final AnyTargetableUnitFilter anyTargetableUnitFilter = new AnyTargetableUnitFilter();
 	private final SelectionHarvestsTreeFilter selectionHarvestsTreeFilter = new SelectionHarvestsTreeFilter();
 	private final MagnetUnitFilter magnetUnitFilter = new MagnetUnitFilter();
+	private final OtherSideUnitFilter otherSideUnitFilter = new OtherSideUnitFilter();
 
 	final MeleeUI ui;
 
@@ -284,6 +287,19 @@ final class MeleeUIInput {
 				}
 			}
 			return true;
+		}
+	}
+
+	/** Where an order that only just misses still means the unit: a living one of another side, not of an ally. */
+	private final class OtherSideUnitFilter implements CWidgetFilterFunction {
+		@Override
+		public boolean call(final CWidget widget) {
+			SimThreadGuard.assertSim();
+			final RenderWidget peer = MeleeUIInput.this.ui.war3MapViewer.getRenderPeer(widget);
+			return (peer instanceof RenderUnit) && !isDead(peer) && isUnitSelectable(peer)
+					&& !isControlledByLocalPlayer((RenderUnit) peer)
+					&& MeleeUIInput.this.ui.unitView.unit((RenderUnit) peer)
+					&& !MeleeUIInput.this.ui.unitView.isAllyOfLocal();
 		}
 	}
 
@@ -1002,6 +1018,15 @@ final class MeleeUIInput {
 							this.ui.commands.activeCommandUnitTargetFilter.reset();
 						}
 					}
+					final float snap = GamepadInput.snapPx();
+					if ((rayPickUnit == null) && (snap > 0) && !activeCommandTakesGround(screenX, worldScreenY)) {
+						// Why the unit under the pointer is no target is what the player is told, not why one beside it is not.
+						final String failure = this.ui.commands.activeCommandUnitTargetFilter.lastFailureMessage;
+						rayPickUnit = this.ui.war3MapViewer.pickNearestUnit(screenX, worldScreenY, snap,
+								this.ui.commands.activeCommandUnitTargetFilter);
+						this.ui.commands.activeCommandUnitTargetFilter.lastFailureMessage = rayPickUnit == null ? failure
+								: null;
+					}
 					if (rayPickUnit != null) {
 						this.ui.commands.useActiveCommandOnUnit(shiftDown, rayPickUnit);
 					}
@@ -1029,6 +1054,11 @@ final class MeleeUIInput {
 						if ((rayPickUnit == null) && VirtualCursor.isFingerInput()) {
 							rayPickUnit = this.ui.war3MapViewer.pickNearestTree(screenX, worldScreenY,
 									fingerTreeTolerancePx(), this.selectionHarvestsTreeFilter);
+						}
+						final float snap = GamepadInput.snapPx();
+						if ((rayPickUnit == null) && (snap > 0)) {
+							rayPickUnit = this.ui.war3MapViewer.pickNearestUnit(screenX, worldScreenY, snap,
+									this.otherSideUnitFilter);
 						}
 						if (rayPickUnit != null) {
 							boolean ordered = false;
@@ -1256,6 +1286,45 @@ final class MeleeUIInput {
 		final int chosen = ItemPickupChooser.choose(
 				ItemPickupChooser.itemStats(this.ui.war3MapViewer.simulation, item), candidates);
 		return chosen == -1 ? null : units.get(chosen);
+	}
+
+	/** Whether the command that waits for its target takes a place on the ground there, and not only a unit. */
+	private boolean activeCommandTakesGround(final int screenX, final float worldScreenY) {
+		if (this.ui.draggingItem != null) {
+			return true;
+		}
+		final CUnit unit = this.ui.activeCommandUnit.getSimulationUnit();
+		if (!this.ui.war3MapViewer.getClickLocation(MeleeUI.clickLocationTemp, screenX, (int) worldScreenY,
+				unit.isMovementOnWaterAllowed(), true)) {
+			return false;
+		}
+		clickLocationTemp2.set(MeleeUI.clickLocationTemp.x, MeleeUI.clickLocationTemp.y);
+		final PointAbilityTargetCheckReceiver receiver = PointAbilityTargetCheckReceiver.INSTANCE.reset();
+		this.ui.activeCommand.checkCanTarget(this.ui.war3MapViewer.simulation, unit, this.ui.localPlayer.getId(),
+				this.ui.activeCommandOrderId, false, clickLocationTemp2, receiver);
+		return receiver.getTarget() != null;
+	}
+
+	/**
+	 * Gives the command that a gamepad button has just picked to the point at once. It does not go on waiting for a
+	 * target, whatever comes of it.
+	 *
+	 * @param ground whether the order is for the ground there, also where a unit stands
+	 */
+	void useActiveCommandAt(final int screenX, final int screenY, final boolean ground) {
+		final float worldScreenY = this.ui.war3MapViewer.canvas.getHeight() - screenY;
+		if (!ground) {
+			touchDown(screenX, screenY, worldScreenY, Input.Buttons.LEFT);
+			touchUp(screenX, screenY, worldScreenY, Input.Buttons.LEFT);
+		}
+		else if (this.ui.war3MapViewer.getClickLocation(MeleeUI.clickLocationTemp, screenX, (int) worldScreenY,
+				this.ui.activeCommandUnit.getSimulationUnit().isMovementOnWaterAllowed(), true)) {
+			useActiveCommandOnGround(isShiftDown(), MeleeUI.clickLocationTemp.x, MeleeUI.clickLocationTemp.y);
+		}
+		if (this.ui.activeCommand != null) {
+			cancelActiveCommand();
+			this.ui.commands.clearAndRepopulateCommandCard();
+		}
 	}
 
 	/** The picked command is given to a point of the ground, as a click on the ground there gives it. */
@@ -1938,7 +2007,8 @@ final class MeleeUIInput {
 	}
 
 	static boolean isControlDown() {
-		return Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+		return Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT)
+				|| VirtualModifiers.isControlDown();
 	}
 
 	public boolean touchDragged(final int screenX, final int screenY, final float worldScreenY, final int pointer) {
@@ -2005,6 +2075,14 @@ final class MeleeUIInput {
 				MeleeUI.screenCoordsVector.y) instanceof ClickableFrame)
 				|| (this.ui.tooltips.panelTipAt(MeleeUI.screenCoordsVector.x, MeleeUI.screenCoordsVector.y) != -1)
 				|| this.ui.isOverArena(screenX, screenY);
+	}
+
+	/** Whether the point is on the minimap, where a click means the place of the map it shows. */
+	boolean isOverMinimap(final int screenX, final int screenY) {
+		MeleeUI.screenCoordsVector.set(screenX, screenY);
+		this.ui.uiViewport.unproject(MeleeUI.screenCoordsVector);
+		return this.ui.meleeUIMinimap.containsMouse(MeleeUI.screenCoordsVector.x, MeleeUI.screenCoordsVector.y)
+				&& !this.ui.isMinimapCovered(MeleeUI.screenCoordsVector.x, MeleeUI.screenCoordsVector.y);
 	}
 
 	private boolean isOverPanel(final float uiX, final float uiY) {
@@ -2078,6 +2156,26 @@ final class MeleeUIInput {
 					: PointKind.ENEMY;
 		}
 		return PointKind.OTHER;
+	}
+
+	/**
+	 * Whether an attack sent to the point means what stands there, and not the way there: a unit that is no friend, or a
+	 * thing to break. A click with Attack takes anything, one's own units and trees too, which a press that carries the
+	 * attack out at once must not do by a slip.
+	 */
+	boolean isAttackTargetAt(final int screenX, final int screenY) {
+		SimThreadGuard.assertSim();
+		final float worldScreenY = this.ui.war3MapViewer.canvas.getHeight() - screenY;
+		RenderWidget picked = this.ui.war3MapViewer.rayPickUnit(screenX, worldScreenY, this.anyClickableUnitFilter);
+		if (picked == null) {
+			picked = this.ui.war3MapViewer.rayPickUnit(screenX, worldScreenY, this.anyTargetableUnitFilter);
+		}
+		if (picked instanceof RenderUnit) {
+			return this.otherSideUnitFilter.call(picked.getSimulationWidget());
+		}
+		final CWidget widget = picked == null ? null : picked.getSimulationWidget();
+		return (widget instanceof CDestructable)
+				&& !((CDestructable) widget).getDestType().getTargetedAs().contains(CTargetType.TREE);
 	}
 
 	/**
@@ -2338,9 +2436,8 @@ final class MeleeUIInput {
 		final RenderWidget newMouseOverUnit;
 		if (this.ui.userControlEnabled && !this.ui.scoreScreen.isVisible()) {
 			RenderWidget picked = this.ui.war3MapViewer.rayPickUnit(screenX, worldScreenY, this.anyClickableUnitFilter);
-			final float magnet = TouchInputRouter.magnetTapPx();
-			if ((picked == null) && (magnet > 0) && VirtualCursor.isFingerInput() && (this.ui.activeCommand == null)
-					&& (this.ui.draggingItem == null)) {
+			final float magnet = VirtualCursor.isFingerInput() ? TouchInputRouter.magnetTapPx() : GamepadInput.snapPx();
+			if ((picked == null) && (magnet > 0) && (this.ui.activeCommand == null) && (this.ui.draggingItem == null)) {
 				picked = this.ui.war3MapViewer.pickNearestUnit(screenX, worldScreenY, magnet,
 						this.magnetUnitFilter.reset());
 			}

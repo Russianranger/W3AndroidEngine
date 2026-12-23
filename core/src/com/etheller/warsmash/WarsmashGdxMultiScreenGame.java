@@ -3,6 +3,7 @@ package com.etheller.warsmash;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import com.etheller.warsmash.input.gamepad.GamepadInput;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
 import com.etheller.warsmash.movie.GdxMoviePlayer;
 import com.etheller.warsmash.movie.Movies;
@@ -90,6 +91,7 @@ public class WarsmashGdxMultiScreenGame extends Game implements CanvasProvider {
 	@Override
 	public void render() {
 		TouchInputRouter.drainInstalled();
+		GamepadInput.drainInstalled();
 		if ((this.moviePlayer != null) && this.moviePlayer.render()) {
 			return;
 		}

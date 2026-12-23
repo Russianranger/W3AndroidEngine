@@ -308,6 +308,10 @@ class StaticStateTest {
 			"core.input.touch.CapturedMouse#samples", "core.input.touch.CapturedMouse#active", "core.input.touch.CapturedMouse#activeChanged",
 			"core.input.touch.CapturedMouse#x", "core.input.touch.CapturedMouse#y", "core.input.touch.CapturedMouse#buttons", "core.input.touch.CapturedMouse#sensitivity", "core.input.touch.CapturedMouse#SENSITIVITY_FACTORS",
 			"core.input.touch.VirtualModifiers#shift",
+			// The gamepad: whose pointer it is, its Shift and Ctrl, the pad in use and its speed steps.
+			"core.input.touch.VirtualCursor#gamepad", "core.input.touch.VirtualModifiers#gamepadShift",
+			"core.input.touch.VirtualModifiers#gamepadControl", "core.input.gamepad.GamepadInput#installed",
+			"core.input.gamepad.GamepadSettings#CURSOR_FACTORS", "core.input.gamepad.GamepadSettings#CAMERA_FACTORS",
 			// The one LAN session of the process (it belongs to the player, not to a game), and the test program's
 			// view of it.
 			"core.lan.LanSessions#current", "core.lan.LanSessions#network", "core.lan.LanSessions#rejoinStore", "core.lan.LanProperties#applied",

@@ -59,6 +59,7 @@ import com.etheller.warsmash.input.touch.TouchHudGeometry;
 import com.etheller.warsmash.input.touch.TouchInputRouter;
 import com.etheller.warsmash.input.touch.TouchLayout;
 import com.etheller.warsmash.input.touch.VirtualCursor;
+import com.etheller.warsmash.input.gamepad.GamepadTarget;
 import com.etheller.warsmash.datasources.DataSource;
 import com.etheller.warsmash.parsers.fdf.FrameTemplatePrefetch;
 import com.etheller.warsmash.parsers.fdf.GameUI;
@@ -193,6 +194,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 	final MeleeUITooltips tooltips = new MeleeUITooltips(this);
 	final MeleeUIInput input = new MeleeUIInput(this);
 	final MeleeUIControlGroups groups = new MeleeUIControlGroups(this);
+	final MeleeUIGamepad gamepad = new MeleeUIGamepad(this);
 	private HudLayoutEditor layoutEditor;
 	final MeleeUIMenus menus = new MeleeUIMenus(this);
 	final MeleeUIMessages messages = new MeleeUIMessages(this);
@@ -1448,6 +1450,14 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 	private static final float DIALOG_BUTTON_DIM = 0.53f;
 	private final Rectangle dialogDimPortrait = new Rectangle();
 
+	/** Whether the command card takes the presses of a gamepad's buttons now: where its keys work, no window up. */
+	boolean takesGamepadCommands() {
+		return this.userControlEnabled && !this.smashEscMenu.isVisible() && !this.scoreScreen.isVisible()
+				&& !this.chat.isEntryOpen() && !isScriptDialogShown()
+				&& ((this.scriptFocus == null) || !this.scriptFocus.isVisibleOnScreen())
+				&& ((this.layoutEditor == null) || !this.layoutEditor.isActive());
+	}
+
 	boolean isScriptDialogShown() {
 		for (final CScriptDialog dialog : this.scriptDialogs) {
 			if (dialog.isVisible()) {
@@ -1650,6 +1660,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		}
 		if (gameInterfaceAlpha > 0f) {
 			renderItemPickup(batch);
+			this.gamepad.render(batch, !this.arenaHudOn);
 		}
 		if (fadingBatch != null) {
 			fadingBatch.setAlphaScale(1f);
@@ -2138,6 +2149,11 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 
 	public RenderUnit getSelectedUnit() {
 		return this.selectedUnit;
+	}
+
+	/** What a gamepad asks of the game; all but the camera and what is under a point while the simulation is held. */
+	public GamepadTarget gamepad() {
+		return this.gamepad;
 	}
 
 	/** Window pixel (from the top left) of the middle of a command card button; false when it is not shown. */
@@ -4470,6 +4486,7 @@ public class MeleeUI implements CUnitStateListener, CommandButtonListener, Comma
 		if (this.itemPickupHud != null) {
 			this.itemPickupHud.dispose();
 		}
+		this.gamepad.dispose();
 	}
 
 	@Override

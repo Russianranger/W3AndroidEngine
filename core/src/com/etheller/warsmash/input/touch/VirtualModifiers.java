@@ -2,7 +2,8 @@ package com.etheller.warsmash.input.touch;
 
 /**
  * The on-screen Shift for touch play. It is held like the key: down while a finger rests on it, so orders and
- * selections given with other fingers meanwhile are queued or added.
+ * selections given with other fingers meanwhile are queued or added. A gamepad has a Shift and a Ctrl of its own,
+ * which count beside it.
  */
 public final class VirtualModifiers {
 	public enum ShiftState {
@@ -10,12 +11,27 @@ public final class VirtualModifiers {
 	}
 
 	private static volatile ShiftState shift = ShiftState.OFF;
+	private static volatile boolean gamepadShift;
+	private static volatile boolean gamepadControl;
 
 	private VirtualModifiers() {
 	}
 
 	public static boolean isShiftDown() {
-		return shift == ShiftState.HELD;
+		return (shift == ShiftState.HELD) || gamepadShift;
+	}
+
+	public static boolean isControlDown() {
+		return gamepadControl;
+	}
+
+	/** A gamepad button that stands for Shift is held or let go of; the on-screen Shift stays as it is. */
+	public static void setGamepadShift(final boolean held) {
+		gamepadShift = held;
+	}
+
+	public static void setGamepadControl(final boolean held) {
+		gamepadControl = held;
 	}
 
 	public static ShiftState getShiftState() {

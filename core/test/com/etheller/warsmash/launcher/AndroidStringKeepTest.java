@@ -108,6 +108,19 @@ class AndroidStringKeepTest {
 			names.add(setting.label());
 			names.add(ArenaOptions.unit(setting));
 		}
+		for (final com.etheller.warsmash.input.gamepad.GamepadAction action : com.etheller.warsmash.input.gamepad.GamepadAction
+				.values()) {
+			names.add(action.textKey());
+		}
+		for (final com.etheller.warsmash.input.gamepad.GamepadButton button : com.etheller.warsmash.input.gamepad.GamepadButton
+				.values()) {
+			if (button.print == null) {
+				names.add(button.textKey());
+			}
+		}
+		for (int step = 1; step <= com.etheller.warsmash.input.gamepad.GamepadSettings.SPEED_STEPS; step++) {
+			names.add("gamepad_speed_" + step);
+		}
 		names.addAll(literals(read(root.resolve("core/src/com/etheller/warsmash/launcher/lan/LanText.java")),
 				"\\bt\\(\"([a-z0-9_]+)\""));
 		final String editor = read(root.resolve("android/src/com/etheller/warsmash/android/HotkeyEditorPage.java"));
