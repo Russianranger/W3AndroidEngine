@@ -54,6 +54,8 @@ public final class GamepadFaces {
 	private static final int PRODUCT_AYN_XBOX_STYLE = 0x0112;
 
 	public static final GamepadFaces XBOX = new GamepadFaces(Layout.XBOX, Layout.XBOX);
+	/** The value in the [Gamepad] section of warsmash.ini that leaves the layout to the pad. */
+	public static final String AUTO = "Auto";
 
 	private final Layout printed;
 	private final Layout named;

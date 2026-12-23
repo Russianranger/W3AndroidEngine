@@ -685,7 +685,7 @@ final class OptionsPage extends LauncherViews {
 					getString(R.string.gamepad_faces_nintendo) },
 				settings.faces == null ? 0 : settings.faces.ordinal() + 1,
 				choice -> setGamepad(engine, GamepadSettings.KEY_FACES,
-						choice == 0 ? "Auto" : layouts[choice - 1].iniValue()));
+						choice == 0 ? GamepadFaces.AUTO : layouts[choice - 1].iniValue()));
 		gamepadCheck(buttons, R.string.gamepad_swap, engine, GamepadSettings.KEY_SWAP, settings.swapFaces, false);
 		buttons.button(getString(R.string.gamepad_reset), this.activity.board.tablet ? 400 : 280, true, v -> {
 			engine.resetGamepadButtons();

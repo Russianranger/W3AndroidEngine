@@ -20,6 +20,7 @@ import java.util.Map;
 import com.etheller.warsmash.datasources.GameLanguage;
 import com.etheller.warsmash.datasources.GraphicsSettings;
 import com.etheller.warsmash.input.gamepad.GamepadButton;
+import com.etheller.warsmash.input.gamepad.GamepadFaces;
 import com.etheller.warsmash.input.gamepad.GamepadSettings;
 import com.etheller.warsmash.input.touch.ArenaSetting;
 import com.etheller.warsmash.input.touch.ArenaSettings;
@@ -249,11 +250,13 @@ public class EngineSettings {
 		setIniValue(GamepadSettings.SECTION, key, value);
 	}
 
-	/** Gives every button of the gamepad back what it usually does. */
+	/** Gives every button of the gamepad back what it usually does, and leaves it to the pad where its letters are. */
 	public void resetGamepadButtons() {
 		for (final GamepadButton button : GamepadButton.values()) {
 			setGamepad(button.iniKey, button.usual.iniValue);
 		}
+		setGamepad(GamepadSettings.KEY_FACES, GamepadFaces.AUTO);
+		setGamepad(GamepadSettings.KEY_SWAP, GamepadSettings.flagText(false));
 	}
 
 	/** A [Graphics] value of warsmash.ini, or the fallback when the file leaves it out. */

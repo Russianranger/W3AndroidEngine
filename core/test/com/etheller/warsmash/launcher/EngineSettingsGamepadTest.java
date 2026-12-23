@@ -61,12 +61,16 @@ class EngineSettingsGamepadTest {
 		for (final GamepadButton button : GamepadButton.values()) {
 			this.engine.setGamepad(button.iniKey, GamepadAction.NONE.iniValue);
 		}
+		this.engine.setGamepad(GamepadSettings.KEY_FACES, GamepadFaces.Layout.XBOX.iniValue());
+		this.engine.setGamepad(GamepadSettings.KEY_SWAP, GamepadSettings.flagText(true));
 		this.engine.setGamepad(GamepadSettings.KEY_DEAD_ZONE, "30");
 		this.engine.resetGamepadButtons();
 		final GamepadSettings settings = this.engine.gamepadSettings();
 		for (final GamepadButton button : GamepadButton.values()) {
 			assertEquals(button.usual, settings.action(button), button.name());
 		}
+		assertNull(settings.faces);
+		assertFalse(settings.swapFaces);
 		assertEquals(30, settings.deadZonePercent);
 	}
 
