@@ -46,6 +46,10 @@ public interface GamepadTarget {
 	/** Opens the game menu, or steps back in it and in the end out of it. */
 	void pressMenu();
 
-	/** Closes a window that Escape does not reach, such as the quest log; false when none is open. */
-	boolean closeWindow();
+	/**
+	 * Ends what Escape leaves as it is: puts a carried item back, or closes the quest log.
+	 *
+	 * @return false when there is nothing of the kind and the press is to be Escape
+	 */
+	boolean cancel();
 }

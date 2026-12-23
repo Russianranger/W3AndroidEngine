@@ -1275,10 +1275,10 @@ public class WarsmashGdxMapScreen implements InputProcessor, Screen, TouchTarget
 	}
 
 	@Override
-	public boolean closeWindow() {
-		final boolean[] closed = new boolean[1];
-		this.viewer.whileSimulationHeld(() -> closed[0] = this.baseMeleeUI.gamepad().closeWindow());
-		return closed[0];
+	public boolean cancel() {
+		final boolean[] done = new boolean[1];
+		this.viewer.whileSimulationHeld(() -> done[0] = this.baseMeleeUI.gamepad().cancel());
+		return done[0];
 	}
 
 	/** What the touch adapter asks of the game; the holds are {@link HeldTouchTarget}'s. */

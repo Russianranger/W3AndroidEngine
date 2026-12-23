@@ -252,7 +252,7 @@ public final class GamepadInput {
 			}
 			break;
 		case CANCEL:
-			if ((game == null) || !game.closeWindow()) {
+			if ((game == null) || !game.cancel()) {
 				pressKey(hold, screen, hold.action.key);
 			}
 			break;

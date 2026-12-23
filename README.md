@@ -149,7 +149,7 @@ beside it: the pointer belongs to whatever was used last.
 | RT | Left click; hold it and move the pointer to draw a selection box |
 | LT | Right click |
 | A | Attack-move to the pointer; on a button, with a command waiting for its target or with nothing that can attack, a left click |
-| B | Escape: cancel, back, skip the cutscene |
+| B | Escape: cancel, back, put a carried item back, skip the cutscene |
 | X | Next idle worker |
 | Y | Next unit type of the selection |
 | D-pad left, up, right | Heroes 1 to 3; twice centers the camera |
@@ -158,7 +158,7 @@ beside it: the pointer belongs to whatever was used last.
 | R3 | Every unit on the screen of the type under the pointer |
 | Select | Quest log |
 | Start | Game menu |
-| Hold LB | Shift for clicks. The D-pad (left, up, down, right) is control groups 1 to 4 and the face buttons (left, top, bottom, right) groups 5 to 8: a press selects, a long press makes the group |
+| Hold LB | Shift for clicks: orders are queued, selections added. The D-pad (left, up, down, right) is control groups 1 to 4 and the face buttons (left, top, bottom, right) groups 5 to 8: a press selects, a long press makes the group |
 | Hold RB | D-pad: top row of the command card. Face buttons: bottom row, both in the same order |
 | Hold LB and RB | Face buttons: middle row. D-pad, L3 and R3: the six items |
 

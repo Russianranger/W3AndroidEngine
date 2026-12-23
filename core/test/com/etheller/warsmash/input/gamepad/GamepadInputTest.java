@@ -89,7 +89,7 @@ class GamepadInputTest {
 		private boolean attacks = true;
 		private boolean selects = true;
 		private boolean camera = true;
-		private boolean window;
+		private boolean cancels;
 
 		@Override
 		public void pressCommandCard(final int index) {
@@ -138,10 +138,10 @@ class GamepadInputTest {
 		}
 
 		@Override
-		public boolean closeWindow() {
-			final boolean closed = this.window;
-			this.window = false;
-			return closed;
+		public boolean cancel() {
+			final boolean cancelled = this.cancels;
+			this.cancels = false;
+			return cancelled;
 		}
 	}
 
@@ -426,8 +426,8 @@ class GamepadInputTest {
 	}
 
 	@Test
-	void bClosesTheQuestLogBeforeItIsEscape() {
-		this.game.window = true;
+	void bCancelsWhatTheGameHasBeforeItIsEscape() {
+		this.game.cancels = true;
 		press(GamepadButton.B);
 		letGo(GamepadButton.B);
 		assertEquals(List.of(), taken());

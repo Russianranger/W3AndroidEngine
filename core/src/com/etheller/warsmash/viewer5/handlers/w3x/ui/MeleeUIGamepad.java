@@ -159,12 +159,19 @@ final class MeleeUIGamepad implements GamepadTarget, Disposable {
 	}
 
 	@Override
-	public boolean closeWindow() {
-		if (this.ui.smashEscMenu.isVisible() || this.ui.chat.isEntryOpen() || !this.ui.questDialog.isVisible()) {
+	public boolean cancel() {
+		if (this.ui.smashEscMenu.isVisible() || this.ui.chat.isEntryOpen()) {
 			return false;
 		}
-		this.ui.questDialog.setVisible(false);
-		return true;
+		if (this.ui.draggingItem != null) {
+			this.ui.commands.cancelCarriedItem();
+			return true;
+		}
+		if (this.ui.questDialog.isVisible()) {
+			this.ui.questDialog.setVisible(false);
+			return true;
+		}
+		return false;
 	}
 
 	// ---- the marks
