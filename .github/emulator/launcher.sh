@@ -38,6 +38,8 @@ PY
 }
 
 python3 -m pip install --quiet --break-system-packages pillow
+adb root; sleep 3; adb wait-for-device
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$1"
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
@@ -54,8 +56,9 @@ echo placeholder | tee "$DATA/Units/Human/Footman/Footman.mdx" "$DATA/UI/MiniMap
 
 adb shell am start -W -n $PKG/$CLASSES.DataFolderActivity; sleep 6; screen; shot first-start
 adb shell am force-stop $PKG
-FOLDER=/sdcard/Android/data/$PKG/files/data
-adb shell mkdir -p $FOLDER; adb push "$DATA/." $FOLDER > /dev/null; adb shell ls -R $FOLDER | head -30
+FOLDER=/data/media/0/Android/data/$PKG/files
+adb push "$DATA" /data/local/tmp/ > /dev/null
+adb shell "cp -r /data/local/tmp/data $FOLDER/ && chown -R \$(stat -c %u:%g $FOLDER) $FOLDER/data && restorecon -RF $FOLDER/data; ls -laZ $FOLDER $FOLDER/data"
 adb shell am start -W -n $PKG/$CLASSES.DataFolderActivity; sleep 8; screen; shot with-data
 tap Continue; sleep 8; screen; shot launcher
 
