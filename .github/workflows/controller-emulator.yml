@@ -1,4 +1,4 @@
-name: Controller launcher on an emulator
+name: Controller game on an emulator
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Walk the launcher with a gamepad
+      - name: Play a made-up map with a gamepad
         uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with:
           api-level: 33
@@ -40,4 +40,4 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/emulator/launcher.sh android/build/outputs/apk/controller/android-controller.apk
+          script: bash .github/emulator/game.sh android/build/outputs/apk/controller/android-controller.apk
